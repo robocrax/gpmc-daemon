@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     label                    TEXT    DEFAULT '',
     folder                   TEXT    UNIQUE NOT NULL,
     path                     TEXT    DEFAULT '',
+    share_accept             TEXT    DEFAULT 'auto',
     auth_data                TEXT    NOT NULL,
     android_id               TEXT    DEFAULT '',
     album_mode               TEXT    DEFAULT 'auto',
@@ -61,7 +62,7 @@ DEFAULT_SETTINGS = {
 
 # Columns added after the first release; init() adds them to older databases.
 MIGRATIONS = {
-    "accounts": {"path": "TEXT DEFAULT ''"},
+    "accounts": {"path": "TEXT DEFAULT ''", "share_accept": "TEXT DEFAULT 'auto'"},
 }
 
 
@@ -120,7 +121,7 @@ def set_setting(key: str, value: Any) -> None:
 ACCOUNT_FIELDS = (
     "label", "album_mode", "album_name", "delete_after", "saver", "use_quota",
     "recursive", "skip_existing_filenames", "threads", "max_retries", "enabled",
-    "heartbeat_url",
+    "heartbeat_url", "share_accept",
 )
 
 

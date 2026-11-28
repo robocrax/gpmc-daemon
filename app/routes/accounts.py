@@ -51,9 +51,12 @@ def _persist(res: dict, label: str) -> dict:
         path = paths.account_path(existing)
     else:
         folder = _unique_folder(_slug(email.split("@")[0]))
-        path = os.path.join(str(config.SYNC_DIR), folder)
+        root = paths.root_for_new()
+        path = os.path.join(root, folder)
         os.makedirs(path, exist_ok=True)
         aid = db.create_account(email, folder, res["auth_data"], res["android_id"], label)
+        if not paths.same(root, paths.default_root()):
+            db.set_path(aid, path)
         action = "created"
     db.set_setting("setup_done", "true")
     db.add_history(aid, f"Account {action}: {email}", "success")
@@ -133,6 +136,7 @@ def _account_view(acc: dict) -> dict:
     view["path"] = folder_abs
     view["default_path"] = paths.default_path(acc)
     view["custom_path"] = paths.is_custom(acc)
+    view["share_accept"] = acc.get("share_accept") or "auto"
     view["runtime"] = snap
     view["preview"] = _preview(folder_abs, bool(acc.get("recursive", 1)))
     return view
@@ -164,7 +168,7 @@ def _change_path(acc: dict, raw: str, delete_after: bool) -> dict | None:
                        "Open Device Sync and link the phone again once Syncthing is back.")
         else:
             try:
-                share_moved = syncthing.set_folder_path(syncthing.folder_id_for(acc["folder"]), new)
+                share_moved = syncthing.move_shares(current, new) > 0
             except (httpx.HTTPError, SyncthingError) as exc:
                 raise HTTPException(status_code=502, detail="Syncthing wouldn't move the share, so "
                                                             f"nothing was changed: {exc}")
@@ -196,7 +200,10 @@ def update_account(account_id: int, payload: AccountUpdate, auth=Depends(securit
     moved = None
     if payload.path is not None:
         moved = _change_path(acc, payload.path, payload.delete_after)
-    db.update_account(account_id, payload.model_dump(exclude={"path"}))
+    values = payload.model_dump(exclude={"path"})
+    if values.get("share_accept") is None:
+        values.pop("share_accept", None)
+    db.update_account(account_id, values)
     return {"status": "ok", "path_change": moved}
 
 

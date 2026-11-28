@@ -1,7 +1,7 @@
 """Pydantic request/response models."""
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -23,6 +23,17 @@ class AccountSettings(BaseModel):
 class AccountUpdate(AccountSettings):
     # New folder for this account's photos; None = leave it, "" = back to the default.
     path: Optional[str] = None
+    # New shares offered by this account's phones: accept them by themselves, or ask first.
+    share_accept: Optional[Literal["auto", "ask"]] = None
+
+
+class ShareOffer(BaseModel):
+    """A phone offered a Syncthing folder; accept it into an account (or ignore it)."""
+    device_id: str
+    folder_id: str
+    account_id: Optional[int] = None
+    path: str = ""                 # where to put it; empty = inside the account's folder
+    remember: bool = False         # accept this phone's future shares by themselves
 
 
 class ConnectToken(BaseModel):

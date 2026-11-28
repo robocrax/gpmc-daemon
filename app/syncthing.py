@@ -171,5 +171,86 @@ def unshare(folder_id: str, device_id: str) -> None:
         c.put(f"/rest/config/folders/{folder_id}", json=folder).raise_for_status()
 
 
+def folders() -> list[dict]:
+    with _client() as c:
+        r = c.get("/rest/config/folders"); r.raise_for_status()
+        return r.json()
+
+
+def move_shares(old_root: str, new_root: str) -> int:
+    """Re-point every share inside ``old_root`` to the same place under ``new_root``."""
+    from . import paths
+    moved = 0
+    with _client() as c:
+        for f in c.get("/rest/config/folders").json():
+            p = f.get("path", "")
+            if not p or not paths.contains(old_root, p):
+                continue
+            rel = os.path.relpath(os.path.realpath(p), os.path.realpath(old_root))
+            target = new_root if rel == "." else os.path.join(new_root, rel)
+            if _same_path(p, target):
+                continue
+            _ensure_marker(target)
+            f["path"] = target
+            c.put(f"/rest/config/folders/{f['id']}", json=f).raise_for_status()
+            moved += 1
+    return moved
+
+
+def pending_folders() -> list[dict]:
+    """Folders phones have offered us that aren't set up yet: [{folder_id, label, device_id, time}]."""
+    try:
+        with _client() as c:
+            r = c.get("/rest/cluster/pending/folders")
+            data = r.json() if r.status_code == 200 else {}
+    except Exception:
+        return []
+    out = []
+    for fid, info in (data or {}).items():
+        for dev, offer in (info.get("offeredBy") or {}).items():
+            if offer.get("remoteEncrypted") or offer.get("receiveEncrypted"):
+                continue  # encrypted shares can't be uploaded from
+            out.append({"folder_id": fid, "label": offer.get("label") or fid,
+                        "device_id": dev, "time": offer.get("time", "")})
+    return out
+
+
+def accept_folder(folder_id: str, label: str, path: str, device_id: str) -> None:
+    """Set up an offered folder as a receive-only share at ``path`` (or add the phone to it)."""
+    with _client() as c:
+        r = c.get(f"/rest/config/folders/{folder_id}")
+        if r.status_code == 200:
+            folder = r.json()
+            if not any(d["deviceID"] == device_id for d in folder.get("devices", [])):
+                folder.setdefault("devices", []).append({"deviceID": device_id})
+        else:
+            _ensure_marker(path)
+            folder = {"id": folder_id, "label": label or folder_id, "path": path,
+                      "type": "receiveonly", "devices": [{"deviceID": my_id()}, {"deviceID": device_id}],
+                      "fsWatcherEnabled": True, "rescanIntervalS": 3600, "ignorePerms": True}
+        c.put(f"/rest/config/folders/{folder_id}", json=folder).raise_for_status()
+
+
+def ignore_folder(folder_id: str, device_id: str, label: str = "") -> None:
+    """Stop asking about this offer: Syncthing remembers it as ignored for that phone."""
+    with _client() as c:
+        r = c.get(f"/rest/config/devices/{device_id}")
+        if r.status_code == 200:
+            dev = r.json()
+            ignored = dev.get("ignoredFolders") or []
+            if not any(x.get("id") == folder_id for x in ignored):
+                ignored.append({"id": folder_id, "label": label or folder_id})
+                dev["ignoredFolders"] = ignored
+                c.put(f"/rest/config/devices/{device_id}", json=dev).raise_for_status()
+        c.delete("/rest/cluster/pending/folders", params={"folder": folder_id, "device": device_id})
+
+
+def device_names() -> dict[str, str]:
+    try:
+        return {d["deviceID"]: d.get("name") or d["deviceID"][:7] for d in _config().get("devices", [])}
+    except Exception:
+        return {}
+
+
 def folder_id_for(account_folder: str) -> str:
     return f"gpmc-{account_folder}"

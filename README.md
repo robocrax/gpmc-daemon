@@ -12,7 +12,7 @@ official Library API forces.
 > only the dashboard: the companion signs you in to Google, runs Syncthing and
 > does the uploads on your computer. **Your photos never pass through RoboCrax:**
 > they go from your phone to your computer and from there straight to Google.
-> The first companion runs from source today (below); installers come next.
+> The companion has a Windows installer; the Mac version runs from source for now.
 
 ![Dashboard](docs/dashboard.png)
 
@@ -48,26 +48,49 @@ downscaled. GPMC uses the same API the Android app does, so **you** back up
 
 **Explainer:** https://googlephotos.robocrax.com
 
-**The companion (recommended).** Installers for Windows and Mac are on their way.
-For now, run it from source on the computer that should do the backups
-(Python 3.11+):
+**The companion (recommended).**
 
-```bash
-git clone https://github.com/robocrax/gpmc-daemon && cd gpmc-daemon
-pip install -r requirements.txt -r companion/requirements.txt
-python -m companion
-```
+- **Windows 10 / 11:** download **GPMC-Setup.exe** from the
+  [latest release](https://github.com/robocrax/gpmc-daemon/releases/latest) and
+  run it. It installs for your user only (no admin prompt) and includes Syncthing.
+  Windows may warn that the installer is from an unknown publisher, because it
+  isn't code-signed yet.
+- **Mac, or from source** (Python 3.11+):
 
-It puts an icon by the clock (menu bar on a Mac), opens the dashboard in your
-browser, and keeps backing up in the background. It listens on this computer
-only (`127.0.0.1`). Its tray menu has **Start when I sign in**. If
-[Syncthing](https://syncthing.net/downloads/) is installed (or `syncthing` sits in
-the companion's `bin` folder), the companion runs its own private copy for your
-phones. Data lives in `%LOCALAPPDATA%\GPMC` on Windows,
-`~/Library/Application Support/GPMC` on a Mac, or `GPMC_DATA_DIR`.
+  ```bash
+  git clone https://github.com/robocrax/gpmc-daemon && cd gpmc-daemon
+  pip install -r requirements.txt -r companion/requirements.txt
+  python -m companion
+  ```
 
-On Windows the sign-in window uses Microsoft Edge WebView2, which Windows 10 and
-11 already have. The Mac build hasn't been tested yet.
+  From source, the companion uses [Syncthing](https://syncthing.net/downloads/)
+  if it's installed. The Mac version hasn't been tested yet.
+
+The companion puts an icon by the clock (menu bar on a Mac), opens the dashboard
+in your browser, and keeps backing up in the background. It listens on this
+computer only (`127.0.0.1`). **Right-click the icon** for:
+
+- **Photos location:** pick where each account's photos land, and the folder new
+  accounts use. Without a choice, each account gets its own folder under
+  `%LOCALAPPDATA%\GPMC\photos` (the recommended place: it isn't synced to
+  OneDrive, so photos aren't uploaded twice). The account's phone shares move
+  with it.
+- **Open photos folder**, **Start when I sign in**, and **Quit GPMC**.
+
+**Already use Syncthing?** The companion leaves yours alone. It runs its own
+copy beside it, with its own settings folder and ports (its sync port moves off
+22000 if yours is using it), and only ever stops its own copy. Pair your phones
+with GPMC's copy: its ID is in **Device sync**.
+
+Data lives in `%LOCALAPPDATA%\GPMC` on Windows,
+`~/Library/Application Support/GPMC` on a Mac, or `GPMC_DATA_DIR`. The sign-in
+window uses Microsoft Edge WebView2, which Windows 10 and 11 already have.
+
+**Build the Windows installer yourself:** `powershell -ExecutionPolicy Bypass -File
+windows\build.ps1` (needs Python and [Inno Setup 6](https://jrsoftware.org/isinfo.php)).
+It downloads the official Syncthing release, checks its checksum, and writes
+`dist\GPMC-Setup.exe` and `dist\GPMC-portable.zip`. Pushing a `v*` tag does the
+same on GitHub Actions and publishes a release.
 
 **Just the server.** To run GPMC without the companion (for example on a machine
 you reach over the network):
@@ -112,8 +135,8 @@ the dialog), follow the three steps:
 This is the hands-off part: your phone's new photos land in the account's folder
 on your computer on their own, and GPMC uploads them.
 
-**On your computer:** install [Syncthing](https://syncthing.net/downloads/).
-The companion starts its own copy; without the companion, start it yourself.
+**On your computer:** the companion brings its own Syncthing. Without the
+companion, install [Syncthing](https://syncthing.net/downloads/) and start it.
 
 1. Open GPMC's **Device sync** (phone icon) to pair a phone, or use the Syncthing
    GUI (`http://127.0.0.1:8384` when you start it yourself).
@@ -135,6 +158,18 @@ The companion starts its own copy; without the companion, start it yourself.
 That's it. New photos sync to your computer and GPMC uploads them on the next cycle.
 (**Device Sync** in the GPMC UI does steps 3–5 for you: link the phone to an
 account there and GPMC creates the share at the account's folder.)
+
+**When a phone shares a folder with GPMC** (step 4), you don't need the Syncthing
+GUI. Each account's settings have **New shares from this account's phones**:
+
+- **Accept them by themselves** (the default): a phone that already backs up to
+  the account gets each new folder accepted straight away, receive-only, into its
+  own subfolder of the account's folder (for example `Pixel 8 - Camera`).
+- **Ask me first:** the share waits as a card on the GPMC dashboard. Choose the
+  account it backs up to and, if you like, a different folder inside that
+  account's folder, then **Accept** or **Ignore**. Ignored shares stay ignored.
+
+Shares from a phone GPMC doesn't know yet always ask, so you choose its account.
 
 > **About "delete after upload":** GPMC can delete each file from your computer
 > once it's safely in Google Photos (on by default) to save space. Because the

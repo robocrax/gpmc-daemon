@@ -1,0 +1,2 @@
+# Extra packages for building the Windows app (on top of ../requirements.txt and ../companion/requirements.txt).
+pyinstaller==6.22.3

@@ -15,6 +15,11 @@ class PathError(ValueError):
     """A folder the user picked can't be used. The message is shown in the UI."""
 
 
+def default_root() -> str:
+    """The recommended home for account folders (GPMC_SYNC_DIR)."""
+    return str(config.SYNC_DIR)
+
+
 def default_path(acc: dict) -> str:
     return os.path.join(str(config.SYNC_DIR), acc["folder"])
 
@@ -67,6 +72,44 @@ def clean(raw: str) -> str:
         if home:
             p = home + p[1:]
     return p
+
+
+def _check_basic(p: str) -> tuple[str, str]:
+    if not os.path.isabs(p) or (os.name == "nt" and not os.path.splitdrive(p)[0]):
+        example = "D:\\Phone photos" if os.name == "nt" else "/mnt/photos/mum"
+        raise PathError(f"Enter a full path, for example {example}.")
+    p = os.path.normpath(p)
+    real = os.path.realpath(p)
+    if os.path.dirname(real) == real:
+        raise PathError("Pick a folder, not a whole drive.")
+    home = real_home()
+    if home and same(real, home):
+        raise PathError("Pick a folder inside your home folder, not the home folder itself.")
+    if overlaps(real, str(config.CONFIG_DIR)):
+        raise PathError("That folder holds GPMC's own data. Pick a different one.")
+    return p, real
+
+
+def _make(p: str) -> None:
+    if os.path.exists(p) and not os.path.isdir(p):
+        raise PathError("That path is a file, not a folder.")
+    try:
+        os.makedirs(p, exist_ok=True)
+    except OSError as exc:
+        raise PathError(f"GPMC couldn't create that folder: {exc.strerror or exc}.") from exc
+
+
+def validate_root(raw: str) -> str:
+    """Check a folder chosen to hold new accounts' folders (one subfolder per account)."""
+    p, _real = _check_basic(clean(raw) or default_root())
+    _make(p)
+    return p
+
+
+def root_for_new() -> str:
+    """Where a new account's folder goes: the chosen folder, or the recommended one."""
+    from . import db
+    return (db.get_setting("photos_root", "") or "").strip() or default_root()
 
 
 def validate(raw: str, acc: dict, others: list[dict], must_write: bool = True) -> str:

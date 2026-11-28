@@ -135,6 +135,7 @@ async function enterDashboard() {
           <button class="btn btn--primary" id="addBtn">${I.plus}<span>Connect</span></button>
         </div>
       </div></header>
+      <section class="wrap offers hidden" id="offers" aria-live="polite"></section>
       <main class="wrap" id="main"></main>
     </div>`;
   $("#addBtn").addEventListener("click", openConnectWizard);
@@ -151,6 +152,91 @@ async function refresh(initial = false) {
   state.accounts = accounts;
   renderMain(initial);
   renderGlobalStatus();
+  refreshOffers(initial);
+}
+
+/* ---------------- incoming shares from phones ---------------- */
+let offerTick = 0, offerKey = "";
+async function refreshOffers(force = false) {
+  if (!force && (offerTick++ % 3)) return;   // about every 5 s
+  let r;
+  try { r = await api("/api/syncthing/offers"); } catch { return; }
+  renderOffers(r.available ? r : { offers: [], devices: [] });
+}
+
+function offerPlaceholder(acc, o) {
+  if (!acc) return "Choose an account first";
+  if (!acc.recursive) return `${acc.path} (this account doesn't look in subfolders)`;
+  const sep = acc.path.includes("\\") ? "\\" : "/";
+  const name = (o.device_name && !o.label.includes(o.device_name)) ? `${o.device_name} - ${o.label}` : o.label;
+  return `${acc.path}${sep}${name.replace(/[<>:"/\\|?*]+/g, " ").trim()}  (recommended)`;
+}
+
+function renderOffers(r) {
+  const box = $("#offers"); if (!box) return;
+  const key = JSON.stringify([r.offers.map((o) => o.device_id + o.folder_id), r.devices.map((d) => d.id), state.accounts.map((a) => a.id + a.share_accept)]);
+  if (key === offerKey) return;   // don't redraw while someone is typing
+  offerKey = key;
+  const accs = state.accounts;
+  const devCards = r.devices.map((d) => `
+    <div class="offer">
+      <div class="offer__icon">${I.phone}</div>
+      <div class="offer__main"><b>${esc(d.name || "A new phone")} wants to connect</b>
+        <span>Choose which account it backs up to, then share its camera folder from the phone.</span></div>
+      <button class="btn btn--primary btn--sm offer-pair">Set it up</button>
+    </div>`).join("");
+  const offerCards = r.offers.map((o, i) => {
+    const sel = o.account_id || (accs[0] && accs[0].id);
+    return `
+    <div class="offer" data-i="${i}">
+      <div class="offer__icon">${I.phone}</div>
+      <div class="offer__main">
+        <b>${esc(o.device_name)} wants to send “${esc(o.label)}”</b>
+        <span>${o.account_id ? "This phone backs up to the account below, which is set to ask first." : "Where should these photos go?"}</span>
+        <div class="offer__form">
+          <label>Back up to <select class="select offer-acc" ${accs.length ? "" : "disabled"}>${accs.map((a) => `<option value="${a.id}" ${a.id === sel ? "selected" : ""}>${esc(a.label || a.email)}</option>`).join("")}</select></label>
+          <label class="offer__path">Folder <input class="input input--mono offer-path" spellcheck="false" autocomplete="off" /></label>
+          <label class="offer__remember"><input type="checkbox" class="offer-remember" /> Accept this account's new shares by themselves from now on</label>
+        </div>
+        ${accs.length ? "" : `<span class="muted">Connect a Google account first.</span>`}
+      </div>
+      <div class="offer__actions">
+        <button class="btn btn--primary btn--sm offer-accept" ${accs.length ? "" : "disabled"}>Accept</button>
+        <button class="btn btn--ghost btn--sm offer-ignore">Ignore</button>
+      </div>
+    </div>`;
+  }).join("");
+  box.innerHTML = devCards + offerCards;
+  box.classList.toggle("hidden", !(devCards || offerCards));
+  box.querySelectorAll(".offer-pair").forEach((b) => b.addEventListener("click", openDeviceSync));
+  box.querySelectorAll(".offer[data-i]").forEach((card) => {
+    const o = r.offers[Number(card.dataset.i)];
+    const accSel = $(".offer-acc", card), pathIn = $(".offer-path", card), rem = $(".offer-remember", card);
+    const sync = () => {
+      const acc = accs.find((a) => String(a.id) === accSel.value);
+      pathIn.placeholder = offerPlaceholder(acc, o);
+      rem.closest("label").classList.toggle("hidden", !acc || acc.share_accept !== "ask");
+    };
+    accSel.addEventListener("change", () => { pathIn.value = ""; sync(); });
+    sync();
+    $(".offer-accept", card).addEventListener("click", async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      try {
+        const res = await api("/api/syncthing/offers/accept", { method: "POST", body: {
+          device_id: o.device_id, folder_id: o.folder_id, account_id: Number(accSel.value),
+          path: pathIn.value.trim(), remember: rem.checked } });
+        toast(`Accepted. “${o.label}” now arrives in ${res.path}`, "ok");
+        offerKey = ""; refreshOffers(true); refresh();
+      } catch (err) { toast(err.message, "err"); btn.disabled = false; }
+    });
+    $(".offer-ignore", card).addEventListener("click", async () => {
+      try {
+        await api("/api/syncthing/offers/ignore", { method: "POST", body: { device_id: o.device_id, folder_id: o.folder_id } });
+        toast(`Ignored “${o.label}” from ${o.device_name}`, "ok");
+        offerKey = ""; refreshOffers(true);
+      } catch (err) { toast(err.message, "err"); }
+    });
+  });
 }
 
 function renderGlobalStatus() {
@@ -566,16 +652,17 @@ async function renderDeviceSync(body) {
     <div class="ds-server">
       <div class="qr-box"><img alt="Server device ID" src="/api/qr?data=${encodeURIComponent(st.my_id)}" /></div>
       <div class="ds-server__info">
-        <h4>Add this server on your phone</h4>
+        <h4>Add this computer on your phone</h4>
         <p class="muted">Install Syncthing (Android: “Syncthing” / “Syncthing-Fork”; iOS: “Möbius Sync”), add a remote device and scan this QR — or paste the ID. It then appears under Phones to link.</p>
         <div class="ds-id"><code>${esc(st.my_id)}</code><button class="btn btn--sm ds-copy" data-copy="${esc(st.my_id)}">Copy ID</button>${st.gui_url ? `<a class="btn btn--sm btn--ghost" href="${esc(st.gui_url)}" target="_blank" rel="noopener">${I.external} Syncthing GUI</a>` : ""}</div>
       </div>
     </div>
+    ${st.other_syncthing ? `<div class="ds-note">${I.info}<div>Your own Syncthing is also running on this computer. GPMC runs a separate copy beside it, on its own ports, and never touches your Syncthing's folders or devices. Pair phones with the ID above, which is GPMC's copy.</div></div>` : ""}
     ${!hasAccts ? `<div class="ds-note">${I.info}<div>Connect a Google account first — then you can choose which account a phone backs up to.</div></div>` : ""}
     <h4 class="ds-h">Phones</h4>
     <div class="ds-list">
       ${pendRows}${devRows}
-      ${(!st.pending.length && !st.devices.length) ? `<p class="muted" style="padding:8px 2px">No phones yet. Add this server in your phone's Syncthing app, then hit Refresh.</p>` : ""}
+      ${(!st.pending.length && !st.devices.length) ? `<p class="muted" style="padding:8px 2px">No phones yet. Add this computer in your phone's Syncthing app, then hit Refresh.</p>` : ""}
     </div>
     <details class="ds-add">
       <summary class="muted">Add a phone by Device ID instead</summary>
@@ -586,7 +673,7 @@ async function renderDeviceSync(body) {
       </div>
       <button class="btn btn--primary" id="dsAddBtn" ${hasAccts ? "" : "disabled"}>Link phone</button>
     </details>
-    <div class="ds-tip muted">On the phone: when the shared folder appears, accept it, point it at your <b>camera/DCIM</b> folder, and set it to <b>Send Only</b>. Several phones can back up to the same account.</div>
+    <div class="ds-tip muted">On the phone, either accept the folder GPMC shares and point it at your <b>camera/DCIM</b> folder, or share your camera folder with this computer. Set it to <b>Send Only</b> either way. When a phone shares a folder, GPMC accepts it into the account's folder, or asks you on the dashboard if that account is set to ask. Several phones can back up to the same account.</div>
     <div class="modal__foot" style="padding:16px 0 0;border:none">
       <button class="btn btn--ghost" id="dsRefresh">Refresh</button>
       <div style="flex:1"></div>
@@ -660,6 +747,13 @@ function settingsForm(s) {
       <div class="hint">GPMC backs up the photos and videos in this folder. Phones linked in Device Sync send here, and follow if you change it.</div>
       <div class="path-warn hidden" id="f_path_warn"></div>
     </div>
+    <div class="field"><label for="f_share_accept">New shares from this account's phones</label>
+      <select class="select" id="f_share_accept">
+        ${opt("auto", s.share_accept || "auto", "Accept them by themselves (recommended)")}
+        ${opt("ask", s.share_accept || "auto", "Ask me first, here in GPMC")}
+      </select>
+      <div class="hint">When a phone that backs up to this account shares another folder, GPMC can set it up inside this account's folder straight away, or show it on the dashboard so you choose where it goes.</div>
+    </div>
     <div class="grid-2">
       <div class="field"><label>Album</label><select class="select" id="f_album_mode">
         ${opt("auto", s.album_mode, "Auto — one album per subfolder")}
@@ -729,6 +823,7 @@ function wireSettingsForm(root, s) {
       enabled: $("#f_enabled", root).checked,
       skip_existing_filenames: s.skip_existing_filenames,
       heartbeat_url: $("#f_heartbeat", root).value.trim(),
+      share_accept: $("#f_share_accept", root).value,
     };
     try {
       const r = await api(`/api/accounts/${s.id}`, { method: "PUT", body: payload });

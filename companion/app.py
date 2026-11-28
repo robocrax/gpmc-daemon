@@ -12,6 +12,9 @@ this computer (Syncthing) -> Google Photos (gpmc).
     python -m companion               start (or, if already running, open the dashboard)
     python -m companion --background  start without opening the browser (used at sign-in)
     python -m companion --signin      just the sign-in window (the companion runs this itself)
+    python -m companion --quit        ask a running companion to exit (used by the installer)
+
+Right-click the tray icon -> Photos location to choose where each account's photos land.
 
 Data lives in (override with GPMC_DATA_DIR):
     Windows  %LOCALAPPDATA%\\GPMC
@@ -33,7 +36,6 @@ import sys
 import threading
 import time
 import webbrowser
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 APP = "GPMC"
@@ -139,6 +141,12 @@ def _configure() -> dict:
     state = _load_state()
     state["port"] = _pick_port(int(os.environ.get("PORT") or state.get("port") or 8580))
     state["st_port"] = _pick_port(int(state.get("st_port") or 8584))
+    from companion import syncthing_host
+    state["st_sync_port"] = syncthing_host.pick_sync_port(state.get("st_sync_port"))
+    others = syncthing_host.other_instances()
+    if others:
+        log.info("Another Syncthing is already running (pid %s); GPMC runs its own copy beside it "
+                 "on separate ports and leaves it alone", ", ".join(map(str, others)))
     ROOT.mkdir(parents=True, exist_ok=True)
     STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
@@ -153,6 +161,7 @@ def _configure() -> dict:
         "GPMC_SYNCTHING_URL": st_url,
         "GPMC_SYNCTHING_GUI_URL": st_url,
         "GPMC_SIGNIN_CMD": json.dumps(self_command("--signin", console=True)),
+        "GPMC_OTHER_SYNCTHING": "1" if others else "",
     })
     return state
 
@@ -169,6 +178,8 @@ def _syncthing_exe() -> Path | None:
     for p in candidates:
         if p.is_file():
             return p
+    if FROZEN:  # the installed app only runs the copy it ships with
+        return None
     found = shutil.which("syncthing")
     return Path(found) if found else None
 
@@ -204,33 +215,22 @@ def _kill_with_us(proc: subprocess.Popen):
     return job  # keep a reference for the life of the process
 
 
-def _start_syncthing(st_port: int):
+def _start_syncthing(state: dict):
+    """Start the private Syncthing. Returns (Host or None, job handle)."""
+    from companion.syncthing_host import Host
     exe = _syncthing_exe()
     if not exe:
         log.warning("Syncthing not found; Device Sync stays off until it's installed")
         return None, None
-    home = ROOT / "syncthing"
-    home.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, STNODEFAULTFOLDER="1", STNOUPGRADE="1")
-    args = [str(exe), "serve", f"--home={home}", "--no-browser", "--no-restart", "--no-upgrade",
-            f"--gui-address=127.0.0.1:{st_port}", f"--log-file={ROOT / 'logs' / 'syncthing.log'}"]
-    proc = subprocess.Popen(args, env=env, cwd=str(home), stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            creationflags=subprocess.CREATE_NO_WINDOW if IS_WIN else 0)
-    log.info("Syncthing %s started (pid %s) on port %s", exe, proc.pid, st_port)
-    return proc, _kill_with_us(proc)
-
-
-def _stop_syncthing(proc, st_port: int) -> None:
-    if not proc or proc.poll() is not None:
-        return
+    host = Host(exe, ROOT / "syncthing", ROOT / "logs" / "syncthing.log")
+    jobs = []
     try:
-        import httpx
-        key = ET.parse(ROOT / "syncthing" / "config.xml").getroot().findtext("gui/apikey")
-        httpx.post(f"http://127.0.0.1:{st_port}/rest/system/shutdown", headers={"X-API-Key": key}, timeout=5)
-        proc.wait(timeout=10)
-    except Exception:
-        proc.terminate()
+        host.start(state["st_port"], state["st_sync_port"], f"GPMC on {socket.gethostname()}",
+                   keep_alive=lambda proc: jobs.append(_kill_with_us(proc)))
+    except Exception as exc:
+        log.error("Syncthing couldn't start: %s", exc)
+        return None, None
+    return host, jobs
 
 
 # ---------------------------------------------------------------- start at sign-in
@@ -280,6 +280,12 @@ def set_autostart(on: bool) -> None:
 # ---------------------------------------------------------------- tray
 def _icon_image():
     from PIL import Image, ImageDraw
+    ico = Path(getattr(sys, "_MEIPASS", EXE_DIR)) / "gpmc.ico"
+    if ico.is_file():
+        try:
+            return Image.open(ico)
+        except Exception:
+            pass
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((4, 4, 60, 60), radius=14, fill=(232, 165, 74, 255))
@@ -296,11 +302,165 @@ def _open_folder(path: Path) -> None:
         subprocess.Popen(["open" if IS_MAC else "xdg-open", str(path)])
 
 
+def pick_folder_dialog(title: str, initial: str) -> int:
+    """`--pick-folder`: show the system folder picker and print {"path": ...} (empty if cancelled)."""
+    path = ""
+    try:
+        import tkinter
+        from tkinter import filedialog
+        root = tkinter.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        path = filedialog.askdirectory(parent=root, title=title, initialdir=initial or None,
+                                       mustexist=False) or ""
+        root.destroy()
+    except Exception as exc:
+        sys.stdout.write(json.dumps({"path": "", "error": str(exc)}) + "\n")
+        return 1
+    sys.stdout.write(json.dumps({"path": os.path.normpath(path) if path else ""}) + "\n")
+    return 0
+
+
+def _ask_folder(title: str, initial: str) -> str:
+    """Run the folder picker in its own process (Tk wants its own main thread)."""
+    cmd = self_command("--pick-folder", title, initial or "", console=True)
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=30 * 60,
+                             creationflags=subprocess.CREATE_NO_WINDOW if IS_WIN else 0).stdout
+        for line in out.splitlines():
+            if line.startswith("{"):
+                return json.loads(line).get("path", "")
+    except Exception as exc:
+        log.warning("folder picker failed: %s", exc)
+    return ""
+
+
+class PhotoLocations:
+    """Tray actions for where each account's photos land (calls into the app in-process)."""
+
+    def __init__(self, notify):
+        self.notify = notify
+        self.busy = threading.Lock()
+
+    @staticmethod
+    def _name(acc: dict) -> str:
+        return acc.get("label") or acc["email"]
+
+    def items(self):
+        import pystray
+        from app import db, paths
+        accounts = db.list_accounts()
+        out = []
+        if not accounts:
+            out.append(pystray.MenuItem("Connect a Google account first", None, enabled=False))
+        for acc in accounts:
+            where = paths.account_path(acc)
+            mark = "" if paths.is_custom(acc) else " (recommended)"
+            out.append(pystray.MenuItem(f"{self._name(acc)}: {where}{mark}",
+                                        self._account_action(acc["id"])))
+        out.append(pystray.Menu.SEPARATOR)
+        root = db.get_setting("photos_root", "")
+        out.append(pystray.MenuItem(f"New accounts: {root or paths.default_root()}"
+                                    f"{'' if root else ' (recommended)'}", self._choose_root))
+        if root:
+            out.append(pystray.MenuItem("New accounts: use the recommended folder", self._reset_root))
+        if any(paths.is_custom(a) for a in accounts):
+            out.append(pystray.MenuItem("Move every account back to its recommended folder", self._reset_all))
+        return out
+
+    def _account_action(self, account_id: int):
+        return lambda *_: threading.Thread(target=self._choose_account, args=(account_id,), daemon=True).start()
+
+    def _choose_account(self, account_id: int) -> None:
+        from app import db, paths
+        acc = db.get_account(account_id)
+        if not acc or not self.busy.acquire(blocking=False):
+            return
+        try:
+            chosen = _ask_folder(f"Where should {self._name(acc)}'s photos go?", paths.account_path(acc))
+            if chosen:
+                self._apply(acc, chosen)
+        finally:
+            self.busy.release()
+
+    def _apply(self, acc: dict, path: str) -> None:
+        from app.routes.accounts import _change_path
+        try:
+            moved = _change_path(acc, path, bool(acc.get("delete_after")))
+        except Exception as exc:
+            self.notify(f"Couldn't use that folder: {getattr(exc, 'detail', None) or exc}")
+            return
+        if moved is None:
+            return
+        msg = f"{self._name(acc)}'s photos now go to {moved['path']}."
+        if moved.get("left_behind"):
+            msg += f" {moved['left_behind']} file(s) are still waiting in the old folder."
+        if moved.get("warning"):
+            msg += " " + moved["warning"]
+        self.notify(msg)
+
+    def _choose_root(self, *_):
+        threading.Thread(target=self._choose_root_now, daemon=True).start()
+
+    def _choose_root_now(self) -> None:
+        from app import db, paths
+        if not self.busy.acquire(blocking=False):
+            return
+        try:
+            chosen = _ask_folder("Where should new accounts keep their photos?",
+                                 db.get_setting("photos_root", "") or paths.default_root())
+            if not chosen:
+                return
+            try:
+                root = paths.validate_root(chosen)
+            except paths.PathError as exc:
+                self.notify(f"Couldn't use that folder: {exc}")
+                return
+            db.set_setting("photos_root", "" if paths.same(root, paths.default_root()) else root)
+            self.notify(f"New accounts will keep their photos in {root}.")
+        finally:
+            self.busy.release()
+
+    def _reset_root(self, *_):
+        from app import db
+        db.set_setting("photos_root", "")
+        self.notify("New accounts will use the recommended folder.")
+
+    def _reset_all(self, *_):
+        def run():
+            from app import db, paths
+            for acc in db.list_accounts():
+                if paths.is_custom(acc):
+                    self._apply(acc, paths.default_path(acc))
+        threading.Thread(target=run, daemon=True).start()
+
+
 # ---------------------------------------------------------------- main
+QUIT_FLAG = ROOT / "quit.flag"
+
+
+def request_quit(timeout: float = 20) -> int:
+    """`--quit` (used by the installer): ask a running companion to exit and wait for it."""
+    if not _running_url():
+        return 0
+    QUIT_FLAG.parent.mkdir(parents=True, exist_ok=True)
+    QUIT_FLAG.write_text("quit", encoding="utf-8")
+    end = time.time() + timeout
+    while time.time() < end and _running_url():
+        time.sleep(0.3)
+    time.sleep(1)  # let it release its files
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if "--signin" in argv:
         from companion import signin
         return signin.run()
+    if "--pick-folder" in argv:
+        rest = argv[argv.index("--pick-folder") + 1:]
+        return pick_folder_dialog(rest[0] if rest else "Choose a folder", rest[1] if len(rest) > 1 else "")
+    if "--quit" in argv:
+        return request_quit()
 
     url = _running_url()
     if url:  # already running: just show it
@@ -310,13 +470,16 @@ def main(argv: list[str]) -> int:
 
     first_run = not STATE_FILE.exists()
     _setup_logging()
+    QUIT_FLAG.unlink(missing_ok=True)
     state = _configure()
     url = f"http://127.0.0.1:{state['port']}"
     log.info("GPMC companion starting: %s (data %s)", url, ROOT)
-    if first_run and FROZEN:
+    # A portable copy turns on start-at-sign-in the first time; the installer asks instead.
+    installed = any(EXE_DIR.glob("unins*.exe"))
+    if first_run and FROZEN and not installed and not os.environ.get("GPMC_NO_AUTOSTART"):
         set_autostart(True)
 
-    st_proc, _job = _start_syncthing(state["st_port"])
+    st_host, _jobs = _start_syncthing(state)
 
     # gpmc registers a SIGINT handler at import time, which only works on the main
     # thread, so import the app here before the server thread starts.
@@ -348,25 +511,43 @@ def main(argv: list[str]) -> int:
 
     stopping = threading.Event()
 
+    def notify(msg: str) -> None:
+        log.info("tray: %s", msg)
+        if not QUIET:
+            try:
+                tray.notify(msg, APP)
+            except Exception:
+                pass
+        try:
+            tray.update_menu()
+        except Exception:
+            pass
+
     def quit_app(*_):
         if stopping.is_set():
             return
         stopping.set()
         log.info("Quitting")
         server.should_exit = True
-        _stop_syncthing(st_proc, state["st_port"])
+        if st_host:
+            st_host.stop()
         tray.stop()
 
-    menu = pystray.Menu(
-        pystray.MenuItem("Open GPMC", open_ui, default=True),
-        pystray.MenuItem("Open photos folder", lambda *_: _open_folder(Path(app_config.SYNC_DIR))),
-        pystray.MenuItem("Start when I sign in", lambda *_: set_autostart(not autostart_enabled()),
-                         checked=lambda _i: autostart_enabled()),
-        pystray.Menu.SEPARATOR,
-        pystray.MenuItem(f"Version {app_config.VERSION}", None, enabled=False),
-        pystray.MenuItem("Quit GPMC", quit_app),
-    )
-    tray = pystray.Icon(APP, _icon_image(), "GPMC: photo backup", menu)
+    locations = PhotoLocations(notify)
+
+    def menu_items():
+        return (
+            pystray.MenuItem("Open GPMC", open_ui, default=True),
+            pystray.MenuItem("Photos location", pystray.Menu(locations.items)),
+            pystray.MenuItem("Open photos folder", lambda *_: _open_folder(Path(app_config.SYNC_DIR))),
+            pystray.MenuItem("Start when I sign in", lambda *_: set_autostart(not autostart_enabled()),
+                             checked=lambda _i: autostart_enabled()),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem(f"Version {app_config.VERSION}", None, enabled=False),
+            pystray.MenuItem("Quit GPMC", quit_app),
+        )
+
+    tray = pystray.Icon(APP, _icon_image(), "GPMC: photo backup", pystray.Menu(menu_items))
 
     def after_start(icon) -> None:
         icon.visible = True
@@ -378,20 +559,27 @@ def main(argv: list[str]) -> int:
         if "--background" not in argv or first_run:
             open_ui()
         if first_run and not QUIET:
-            icon.notify("GPMC is running. Find it by the clock.", APP)
+            icon.notify("GPMC is running. Right-click its icon by the clock for options.", APP)
 
-    if os.environ.get("GPMC_STOP_FILE"):  # tests: quit when this file appears
-        stop_file = Path(os.environ["GPMC_STOP_FILE"])
+    def housekeeping() -> None:
+        stop_files = [QUIT_FLAG] + ([Path(os.environ["GPMC_STOP_FILE"])] if os.environ.get("GPMC_STOP_FILE") else [])
+        tick = 0
+        while not stopping.is_set():
+            if any(f.exists() for f in stop_files):
+                QUIT_FLAG.unlink(missing_ok=True)
+                quit_app()
+                return
+            tick += 1
+            if tick % 50 == 0:  # every ~15 s: pick up accounts added in the dashboard
+                try:
+                    tray.update_menu()
+                except Exception:
+                    pass
+            time.sleep(0.3)
 
-        def watch_stop() -> None:
-            while not stopping.is_set():
-                if stop_file.exists():
-                    quit_app()
-                    return
-                time.sleep(0.3)
-        threading.Thread(target=watch_stop, daemon=True).start()
-
+    threading.Thread(target=housekeeping, name="housekeeping", daemon=True).start()
     tray.run(setup=after_start)  # blocks until quit_app()
     server.should_exit = True
-    _stop_syncthing(st_proc, state["st_port"])
+    if st_host:
+        st_host.stop()
     return 0

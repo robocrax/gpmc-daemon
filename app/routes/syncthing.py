@@ -8,7 +8,8 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from .. import config, db, paths, security, syncthing
+from .. import config, db, paths, security, shares, syncthing
+from ..models import ShareOffer
 from ..syncthing import SyncthingError
 from .media import _lan_ips
 
@@ -80,6 +81,7 @@ def status(auth=Depends(security.require)):
                    for k, v in syncthing._pending_devices().items()]
 
         return {"available": True, "my_id": me, "gui_url": _gui_url(),
+                "other_syncthing": config.OTHER_SYNCTHING,
                 "accounts": accounts, "devices": devices, "pending": pending}
     except SyncthingError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
@@ -125,3 +127,53 @@ def remove(device_id: str, auth=Depends(security.require)):
         raise HTTPException(status_code=503, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Syncthing error: {exc}")
+
+
+# ---------------------------------------------------------------- incoming shares
+def _find_offer(device_id: str, folder_id: str) -> dict:
+    for o in shares.offers():
+        if o["device_id"] == device_id and o["folder_id"] == folder_id:
+            return o
+    raise HTTPException(status_code=404, detail="That share isn't waiting any more. It may have been accepted already.")
+
+
+@router.get("/syncthing/offers")
+def list_offers(auth=Depends(security.require)):
+    """Shares phones have offered that need an answer, plus phones waiting to pair."""
+    if not syncthing.installed() or not syncthing.available():
+        return {"available": False, "offers": [], "devices": []}
+    devices = [{"id": k, "name": v.get("name", ""), "address": v.get("address", "")}
+               for k, v in syncthing._pending_devices().items()]
+    return {"available": True, "offers": shares.offers(), "devices": devices,
+            "other_syncthing": config.OTHER_SYNCTHING}
+
+
+@router.post("/syncthing/offers/accept")
+def accept_offer(payload: ShareOffer, auth=Depends(security.require)):
+    offer = _find_offer(payload.device_id, payload.folder_id)
+    acc = db.get_account(payload.account_id or offer.get("account_id") or 0)
+    if not acc:
+        raise HTTPException(status_code=400, detail="Choose which account this share backs up to.")
+    try:
+        target = shares.check_target(acc, payload.path) if payload.path.strip() else             shares.suggested_path(acc, offer["label"], offer.get("device_name", ""))
+        os.makedirs(target, exist_ok=True)
+        shares.accept(acc, offer, target, "accepted in GPMC")
+    except paths.PathError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"Syncthing rejected the change: {exc.response.text[:200]}")
+    except (SyncthingError, httpx.HTTPError) as exc:
+        raise HTTPException(status_code=503, detail=f"Syncthing error: {exc}")
+    if payload.remember and (acc.get("share_accept") or "auto") != "auto":
+        db.update_account(acc["id"], {"share_accept": "auto"})
+    return {"status": "ok", "account_id": acc["id"], "path": target}
+
+
+@router.post("/syncthing/offers/ignore")
+def ignore_offer(payload: ShareOffer, auth=Depends(security.require)):
+    offer = _find_offer(payload.device_id, payload.folder_id)
+    try:
+        syncthing.ignore_folder(offer["folder_id"], offer["device_id"], offer.get("label", ""))
+    except (SyncthingError, httpx.HTTPError) as exc:
+        raise HTTPException(status_code=503, detail=f"Syncthing error: {exc}")
+    return {"status": "ok"}
