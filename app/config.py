@@ -1,9 +1,7 @@
 """Runtime configuration.
 
-Works in three environments with zero changes:
-  * Docker        -> GPMC_CONFIG_DIR=/config, GPMC_SYNC_DIR=/sync (compose defaults)
-  * bare metal    -> install.sh exports GPMC_* to /var/lib/gpmc-daemon/...
-  * local dev     -> falls back to ./data/* when the configured dirs aren't writable
+Set GPMC_CONFIG_DIR / GPMC_SYNC_DIR to choose where data lives. When the defaults
+(/config, /sync) aren't writable, as on a normal desktop, it falls back to ./data/*.
 """
 from __future__ import annotations
 

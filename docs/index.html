@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GPMC: original-quality Google Photos backup from your own computer</title>
-<meta name="description" content="GPMC runs on your own Windows PC or home server. Your phone sends it new photos and it uploads them to your Google Photos account at original quality. Watch the one-minute explainer.">
+<meta name="description" content="GPMC runs on your own computer. Your phone sends it new photos and it uploads them to your Google Photos account at original quality. Your photos never pass through RoboCrax. Watch the one-minute explainer.">
 <link rel="canonical" href="https://robocrax.github.io/gpmc-daemon/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://robocrax.github.io/gpmc-daemon/">
@@ -327,8 +327,8 @@ h3 {
     <div>
       <p>GPMC is a free app for your own computer. Your phone sends it new photos, and it uploads them to your Google Photos account. No GPMC service sits in the middle.</p>
       <div class="acts">
-        <a class="btn btn--solid" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe">Download for Windows</a>
-        <a class="btn btn--line" href="#setup">How to set it up</a>
+        <a class="btn btn--solid" href="#setup">How to set it up</a>
+        <a class="btn btn--line" href="https://github.com/robocrax/gpmc-daemon">Follow it on GitHub</a>
       </div>
     </div>
   </div>
@@ -365,51 +365,20 @@ h3 {
   <section class="sec" id="setup">
     <div class="wrap">
       <h2>Set it up once, then just take photos.</h2>
-      <p class="intro">You need a Windows PC, a Google account and a Syncthing app on your phone. Everything runs on your own devices.</p>
+      <p class="intro">You need a Windows PC or a Mac, a Google account and a Syncthing app on your phone. Everything runs on your own devices.</p>
 
       <ol class="steps">
         <li>
           <div>
-            <h3>Install GPMC on your computer</h3>
-            <p>Download the installer and run it. GPMC opens in your browser, then waits in the tray by the clock and starts again each time you sign in. Syncthing comes built in.</p>
-            <div class="get">
-              <a class="btn btn--solid" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Download for Windows</a>
-              <a href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-portable.zip">Or get the portable zip</a>
-            </div>
-            <p class="note">For Windows 10 and 11, 64-bit. The app isn't code-signed yet, so Windows may say it doesn't recognise it. Choose More info, then Run anyway.</p>
-            <h4 class="alt">Have a home server that never sleeps?</h4>
-            <p>Run GPMC there instead, and backups carry on while your PC is off. Pick whichever fits, then open the address it prints (port 8080) in a browser.</p>
-            <div class="tabs">
-              <div class="tablist" role="tablist" aria-label="Ways to install">
-                <button class="tab" role="tab" id="t-pve" aria-controls="p-pve" aria-selected="true" type="button">Proxmox</button>
-                <button class="tab" role="tab" id="t-doc" aria-controls="p-doc" aria-selected="false" tabindex="-1" type="button">Docker</button>
-                <button class="tab" role="tab" id="t-deb" aria-controls="p-deb" aria-selected="false" tabindex="-1" type="button">Debian or Ubuntu</button>
-              </div>
-              <div class="term" role="tabpanel" id="p-pve" aria-labelledby="t-pve">
-                <button class="copy" type="button">Copy</button>
-<pre><code>curl -fsSL https://raw.githubusercontent.com/robocrax/gpmc-daemon/main/deploy/proxmox-deploy.sh | bash</code></pre>
-              </div>
-              <div class="term" role="tabpanel" id="p-doc" aria-labelledby="t-doc" hidden>
-                <button class="copy" type="button">Copy</button>
-<pre><code>docker run -d --name gpmc-daemon --restart unless-stopped \
-  -p 8080:8080 \
-  -v ./data/config:/config \
-  -v ./data/sync:/sync \
-  robocrax/gpmc-daemon:latest</code></pre>
-              </div>
-              <div class="term" role="tabpanel" id="p-deb" aria-labelledby="t-deb" hidden>
-                <button class="copy" type="button">Copy</button>
-<pre><code>git clone https://github.com/robocrax/gpmc-daemon && cd gpmc-daemon
-sudo ./install.sh</code></pre>
-              </div>
-            </div>
-            <p class="note">Run the Proxmox command on the Proxmox host. It creates a small container and installs Syncthing in it too. With Docker or the Debian installer, install Syncthing on the same machine yourself.</p>
+            <h3>Install the GPMC companion on your computer</h3>
+            <p>A small app for Windows and Mac that runs in the background and starts with your computer. It brings Syncthing with it and does the uploading, so your photos go from your computer straight to Google.</p>
+            <p class="note">The companion is on its way. Until it's ready, you can <a href="https://github.com/robocrax/gpmc-daemon#quick-start">run GPMC from source</a>.</p>
           </div>
         </li>
         <li>
           <div>
             <h3>Connect your Google account</h3>
-            <p>Choose Connect and sign in to Google. You copy one sign-in token from your browser and paste it into GPMC, and the app shows you where to find it.</p>
+            <p>Open GPMC, choose Connect and sign in on Google's own page. GPMC sets up the upload credential from that sign-in.</p>
             <p class="note">GPMC keeps the upload credential on your computer. It never sees your Google password.</p>
           </div>
         </li>
@@ -468,7 +437,7 @@ sudo ./install.sh</code></pre>
         </details>
         <details>
           <summary>Does my computer need to stay on?</summary>
-          <p>Only to upload. While it is off or asleep, new photos wait on your phone and go across the next time both are on. For backups around the clock, run GPMC on a home server.</p>
+          <p>Only to upload. While it is off or asleep, new photos wait on your phone and go across the next time both are on.</p>
         </details>
         <details>
           <summary>Is this made by Google?</summary>
@@ -484,7 +453,7 @@ sudo ./install.sh</code></pre>
         </details>
         <details>
           <summary>What can it run on?</summary>
-          <p>A Windows 10 or 11 PC, or a home server running Proxmox, Docker, Debian or Ubuntu. Either way you use it from your web browser.</p>
+          <p>The companion runs on Windows 10 or 11 and on macOS. You use GPMC from your web browser.</p>
         </details>
       </div>
     </div>
@@ -499,7 +468,6 @@ sudo ./install.sh</code></pre>
     </div>
     <ul>
       <li><a href="https://github.com/robocrax/gpmc-daemon">GitHub</a></li>
-      <li><a href="https://hub.docker.com/r/robocrax/gpmc-daemon">Docker Hub</a></li>
       <li><a href="https://robocrax.com">Made by RoboCrax</a></li>
     </ul>
   </div>

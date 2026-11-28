@@ -481,7 +481,7 @@ async function renderDeviceSync(body) {
   catch (e) { body.innerHTML = `<p class="muted">${esc(e.message)}</p><div class="modal__foot" style="padding:16px 0 0;border:none"><button class="btn btn--ghost" onclick="closeModal()">Close</button></div>`; return; }
 
   if (!st.available) {
-    body.innerHTML = `<div class="ds-note">${I.info}<div>Syncthing isn't running on this server yet. The Proxmox installer sets it up automatically; otherwise install Syncthing and reopen this.<br/><span class="muted" style="font-size:12px">Looked for its config at <span class="inline-code">${esc(st.config_path || "")}</span></span></div></div>
+    body.innerHTML = `<div class="ds-note">${I.info}<div>Syncthing isn't running on this computer yet. Install Syncthing, start it, and reopen this.<br/><span class="muted" style="font-size:12px">Looked for its config at <span class="inline-code">${esc(st.config_path || "")}</span></span></div></div>
       <div class="modal__foot" style="padding:16px 0 0;border:none"><button class="btn btn--ghost" onclick="closeModal()">Close</button></div>`;
     return;
   }
