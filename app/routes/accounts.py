@@ -7,7 +7,7 @@ import re
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
-from .. import config, db, paths, runtime, scheduler, security, google_auth, signin, syncthing
+from .. import config, db, paths, runtime, scheduler, security, google_auth, shares, signin, syncthing
 from ..google_auth import AuthError
 from ..gpmc_runner import is_busy, scan_media
 from ..models import AccountUpdate, ConnectRaw, ConnectToken, ConnectWindow
@@ -204,6 +204,8 @@ def update_account(account_id: int, payload: AccountUpdate, auth=Depends(securit
     if values.get("share_accept") is None:
         values.pop("share_accept", None)
     db.update_account(account_id, values)
+    if values.get("share_accept") == "auto" or moved:
+        shares.accept_soon()  # shares already waiting for this account go in now
     return {"status": "ok", "path_change": moved}
 
 

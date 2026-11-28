@@ -13,13 +13,14 @@ const I = {
   sync: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 0 1-9 9c-2.5 0-4.8-1-6.4-2.7M3 12a9 9 0 0 1 9-9c2.5 0 4.8 1 6.4 2.7"/><path d="M3 20v-4h4M21 4v4h-4"/></svg>`,
   pause: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`,
   resume: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`,
-  gear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.16 4.32 L10.56 1.90 L13.44 1.90 L13.84 4.32 L16.13 5.26 L18.12 3.84 L20.16 5.88 L18.74 7.87 L19.68 10.16 L22.10 10.56 L22.10 13.44 L19.68 13.84 L18.74 16.13 L20.16 18.12 L18.12 20.16 L16.13 18.74 L13.84 19.68 L13.44 22.10 L10.56 22.10 L10.16 19.68 L7.87 18.74 L5.88 20.16 L3.84 18.12 L5.26 16.13 L4.32 13.84 L1.90 13.44 L1.90 10.56 L4.32 10.16 L5.26 7.87 L3.84 5.88 L5.88 3.84 L7.87 5.26Z"/><circle cx="12" cy="12" r="3.3"/></svg>`,
+  gear: `<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M10.23 4.61L10.32 1.94A10.2 10.2 0 0 1 13.68 1.94L13.77 4.61A7.6 7.6 0 0 1 15.97 5.52L15.97 5.52L17.92 3.70A10.2 10.2 0 0 1 20.30 6.08L18.48 8.03A7.6 7.6 0 0 1 19.39 10.23L19.39 10.23L22.06 10.32A10.2 10.2 0 0 1 22.06 13.68L19.39 13.77A7.6 7.6 0 0 1 18.48 15.97L18.48 15.97L20.30 17.92A10.2 10.2 0 0 1 17.92 20.30L15.97 18.48A7.6 7.6 0 0 1 13.77 19.39L13.77 19.39L13.68 22.06A10.2 10.2 0 0 1 10.32 22.06L10.23 19.39A7.6 7.6 0 0 1 8.03 18.48L8.03 18.48L6.08 20.30A10.2 10.2 0 0 1 3.70 17.92L5.52 15.97A7.6 7.6 0 0 1 4.61 13.77L4.61 13.77L1.94 13.68A10.2 10.2 0 0 1 1.94 10.32L4.61 10.23A7.6 7.6 0 0 1 5.52 8.03L5.52 8.03L3.70 6.08A10.2 10.2 0 0 1 6.08 3.70L8.03 5.52A7.6 7.6 0 0 1 10.23 4.61ZM15.3 12a3.3 3.3 0 1 0-6.6 0a3.3 3.3 0 1 0 6.6 0Z"/></svg>`,
   kebab: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`,
   trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7"/></svg>`,
   logs: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>`,
   relink: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 15 15 9M10.5 6.5l1-1a4 4 0 0 1 6 6l-1 1M13.5 17.5l-1 1a4 4 0 0 1-6-6l1-1"/></svg>`,
   x: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 5v14M5 12h14"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>`,
   external: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>`,
   info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>`,
   alert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>`,
@@ -70,10 +71,18 @@ function fmtClock(sec) {
   if (m >= 60) { const h = Math.floor(m / 60); return `${h}h ${m % 60}m`; }
   return `${m}:${String(s).padStart(2, "0")}`;
 }
+function fmtAgo(epochSec) {
+  const s = Math.max(0, Date.now() / 1000 - epochSec);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+function fmtWhen(iso) { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(); }
 function hue(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 
 /* ---------------- state ---------------- */
-const state = { session: null, authed: false, accounts: [], network: null, lanes: new Map(), pollTimer: null, tickTimer: null };
+const state = { session: null, authed: false, accounts: [], network: null, lanes: new Map(), pollTimer: null, tickTimer: null, updateTimer: null, update: null, offline: false };
 
 /* ---------------- boot ---------------- */
 async function boot() {
@@ -131,6 +140,7 @@ async function enterDashboard() {
         <div class="topbar__status" id="globalStatus"></div>
         <div class="topbar__spacer"></div>
         <div class="topbar__actions">
+          <button class="btn btn--sm update-pill" id="updPill" hidden title="A new version of GPMC is ready"></button>
           <button class="btn btn--icon btn--ghost" id="phoneBtn" title="Phones (Device Sync)" aria-label="Phones">${I.phoneqr}</button>
           <button class="btn btn--icon btn--ghost" id="settingsBtn" title="Settings" aria-label="Settings">${I.gear}</button>
           <button class="btn btn--primary" id="addBtn">${I.plus}<span>Connect</span></button>
@@ -142,14 +152,23 @@ async function enterDashboard() {
   $("#addBtn").addEventListener("click", openConnectWizard);
   $("#settingsBtn").addEventListener("click", openSettings);
   $("#phoneBtn").addEventListener("click", openDeviceSync);
+  $("#updPill").addEventListener("click", openUpdates);
   state.lanes.clear();
   await refresh(true);
   startPolling();
+  await loadUpdate();
+  if (location.hash === "#updates") { history.replaceState(null, "", location.pathname); openUpdates(); }
 }
 
 async function refresh(initial = false) {
   let accounts;
-  try { accounts = await api("/api/accounts"); } catch { return; }
+  try { accounts = await api("/api/accounts"); } catch { state.offline = true; return; }
+  if (state.offline) {
+    // GPMC was away for a moment. If it came back as a new version (an update
+    // finished), reload so this page runs the matching dashboard.
+    state.offline = false;
+    try { const h = await api("/api/health"); if (h.version !== state.session.version) { location.reload(); return; } } catch {}
+  }
   state.accounts = accounts;
   renderMain(initial);
   renderGlobalStatus();
@@ -464,8 +483,9 @@ function startPolling() {
     document.querySelectorAll(".status__sub[data-next]").forEach(tickLane);
     renderGlobalStatus();
   }, 1000);
+  state.updateTimer = setInterval(loadUpdate, 5 * 60 * 1000);
 }
-function stopPolling() { clearInterval(state.pollTimer); clearInterval(state.tickTimer); }
+function stopPolling() { clearInterval(state.pollTimer); clearInterval(state.tickTimer); clearInterval(state.updateTimer); }
 
 /* ---------------- modal infra ---------------- */
 function openModal(inner, opts = {}) {
@@ -928,6 +948,8 @@ async function openSettings() {
       <div class="field"><label>UI password</label><input class="input" type="password" id="s_pw" placeholder="${cfg.has_password ? "Set. Leave blank to keep it" : "Set a password to lock the UI"}" /><div class="hint">${cfg.has_password ? "Type a new one to change it, or a single space then save to remove." : "Optional. Locks this dashboard."}</div></div>
       <div class="toggle"><div class="toggle__text"><b>Allow revealing sign-in keys</b><span>Lets you copy an account's raw auth_data from the UI</span></div>
         <label class="switch"><input type="checkbox" id="s_reveal" ${cfg.allow_reveal_auth ? "checked" : ""}/><span class="switch__track"></span></label></div>
+      <div class="toggle"><div class="toggle__text"><b>Updates</b><span>GPMC ${esc(state.session.version)}${state.update && state.update.available ? `. ${esc(state.update.latest)} is ready` : ""}</span></div>
+        <button type="button" class="btn btn--sm" id="updFromSettings">Check for updates</button></div>
       <div class="toggle"><div class="toggle__text"><b>Device sync (phones)</b><span>Pair phones with Syncthing and map each to an account</span></div>
         <button type="button" class="btn btn--sm" id="dsFromSettings">Manage phones</button></div>
       <div class="hint" style="margin-top:16px">Config: <span class="inline-code">${esc(cfg.config_dir)}</span><br/>Media: <span class="inline-code">${esc(cfg.sync_dir)}</span></div>
@@ -941,6 +963,7 @@ async function openSettings() {
   </div>`);
   $("#s_theme", inner).addEventListener("change", (e) => applyTheme(e.target.value));
   $("#dsFromSettings", inner).addEventListener("click", () => { closeModal(); openDeviceSync(); });
+  $("#updFromSettings", inner).addEventListener("click", () => { closeModal(); openUpdates(); });
   $("#logoutBtn", inner).addEventListener("click", async () => { try { await api("/api/logout", { method: "POST" }); } catch {} location.reload(); });
   $("#saveSettings", inner).addEventListener("click", async () => {
     const pw = $("#s_pw", inner).value;
@@ -955,6 +978,149 @@ async function openSettings() {
     catch (e) { toast(e.message, "err"); }
   });
   openModal(inner, { wide: true });
+}
+
+/* ---------------- updates ---------------- */
+const UPDATE_BUSY = ["downloading", "installing", "restarting"];
+
+async function loadUpdate() {
+  try { state.update = await api("/api/update"); } catch { return; }
+  renderUpdatePill();
+  if (UPDATE_BUSY.includes(state.update.phase)) showUpdating(state.update.latest);
+}
+
+function renderUpdatePill() {
+  const pill = $("#updPill"); if (!pill) return;
+  const u = state.update;
+  pill.hidden = !(u && u.available);
+  if (!pill.hidden) pill.innerHTML = `${I.download}<span>${u.self_install ? "Update" : "Get"} ${esc(u.latest)}</span>`;
+}
+
+function openUpdates() {
+  const inner = node(`<div>
+    ${modalHead("Updates", "")}
+    <div class="modal__body" id="updBody"><div class="center-pad" style="min-height:140px"><span class="spinner spinner--lg"></span></div></div>
+  </div>`);
+  openModal(inner, { wide: true });
+  const body = $("#updBody", inner);
+  (async () => {
+    try {
+      state.update = await api("/api/update");
+      // Ask GitHub again unless GPMC did a moment ago.
+      if (!state.update.checked_at || Date.now() / 1000 - state.update.checked_at > 600) {
+        drawUpdates(body, true);
+        state.update = await api("/api/update/check", { method: "POST" });
+      }
+    } catch (e) { if (!state.update) { body.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; } }
+    renderUpdatePill();
+    drawUpdates(body);
+  })();
+}
+
+function drawUpdates(body, checking = false) {
+  const u = state.update;
+  let main;
+  if (checking || u.phase === "checking") {
+    main = `<div class="upd-state"><span class="spinner"></span><div><b>Checking for updates</b><span>You have GPMC ${esc(u.current)}.</span></div></div>`;
+  } else if (u.available) {
+    const action = u.can_install
+      ? `<button class="btn btn--primary" id="updInstall">Update now</button>`
+      : u.download_url ? `<a class="btn btn--primary" href="${esc(u.download_url)}" target="_blank" rel="noopener">${I.download}<span>Download</span></a>` : "";
+    main = `<div class="upd-state upd-state--new">${I.download}<div><b>GPMC ${esc(u.latest)} is ready</b>
+        <span>You have ${esc(u.current)}. <a href="${esc(u.notes_url)}" target="_blank" rel="noopener">What's new</a></span></div>${action}</div>`;
+    if (!u.can_install && u.how) {
+      const cmd = u.kind === "source";
+      main += `<div class="upd-how"><span class="muted">To update:</span>
+        <div class="ds-id"><code>${esc(u.how)}</code>${cmd ? `<button class="btn btn--sm upd-copy">Copy</button>` : ""}</div></div>`;
+    }
+  } else if (u.error) {
+    main = `<div class="upd-state upd-state--err">${I.alert}<div><b>Couldn't check for updates</b><span>${esc(u.error)}</span></div></div>`;
+  } else {
+    main = `<div class="upd-state upd-state--ok">${I.check}<div><b>GPMC is up to date</b><span>${esc(u.current)} is the newest version.</span></div></div>`;
+  }
+  if (u.phase === "failed" && u.message) main = `<div class="upd-state upd-state--err">${I.alert}<div><b>The update didn't install</b><span>${esc(u.message)}</span></div></div>` + main;
+
+  const facts = [esc(u.kind_label), `Last checked ${u.checked_at ? fmtAgo(u.checked_at) : "never"}`];
+  if (u.last_update && u.last_update.to) facts.push(`Updated from ${esc(u.last_update.from || "?")} on ${esc(fmtWhen(u.last_update.at))}`);
+  const failed = u.update_failed && u.update_failed.version
+    ? `<div class="path-warn">${I.alert}<div>GPMC ${esc(u.update_failed.version)} didn't install, so this is still ${esc(u.current)}. GPMC won't try ${esc(u.update_failed.version)} by itself again.</div></div>` : "";
+
+  body.innerHTML = `
+    ${main}
+    ${failed}
+    <p class="upd-facts">${facts.join(". ")}.</p>
+    <div>
+      <div class="toggle"><div class="toggle__text"><b>Check for updates automatically</b><span>Looks for a new version every 6 hours</span></div>
+        <label class="switch"><input type="checkbox" id="u_check" ${u.auto_check ? "checked" : ""}/><span class="switch__track"></span></label></div>
+      <div class="toggle"><div class="toggle__text"><b>Install updates automatically</b><span>${u.self_install ? "Installs a new version when no backup is running, then reopens GPMC" : `Not available for the ${esc(u.kind_label)}`}</span></div>
+        <label class="switch"><input type="checkbox" id="u_auto" ${u.auto_install && u.self_install ? "checked" : ""} ${u.self_install ? "" : "disabled"}/><span class="switch__track"></span></label></div>
+    </div>
+    <div class="modal__foot" style="padding:16px 0 0;border:none">
+      <button class="btn btn--ghost" id="updCheck" ${checking ? "disabled" : ""}>${I.sync}<span>Check now</span></button>
+      <div style="flex:1"></div>
+      <button class="btn btn--ghost" onclick="closeModal()">Close</button>
+    </div>`;
+
+  $("#updCheck", body).addEventListener("click", async () => {
+    drawUpdates(body, true);
+    try { state.update = await api("/api/update/check", { method: "POST" }); } catch (e) { toast(e.message, "err"); }
+    renderUpdatePill(); drawUpdates(body);
+  });
+  const saveToggle = async (field, value) => {
+    try { state.update = await api("/api/update/settings", { method: "POST", body: { [field]: value } }); toast("Saved", "ok"); }
+    catch (e) { toast(e.message, "err"); }
+  };
+  $("#u_check", body).addEventListener("change", (e) => saveToggle("auto_check", e.target.checked));
+  $("#u_auto", body).addEventListener("change", (e) => saveToggle("auto_install", e.target.checked));
+  body.querySelectorAll(".upd-copy").forEach((b) => b.addEventListener("click", () => { try { navigator.clipboard.writeText(u.how); } catch {} toast("Copied", "ok"); }));
+  const inst = $("#updInstall", body);
+  if (inst) inst.addEventListener("click", async () => {
+    inst.disabled = true; inst.innerHTML = `<span class="spinner"></span> Starting`;
+    try { await api("/api/update/install", { method: "POST" }); closeModal(); showUpdating(u.latest); }
+    catch (e) { toast(e.message, "err"); inst.disabled = false; inst.textContent = "Update now"; }
+  });
+}
+
+function showUpdating(version) {
+  if ($("#updOverlay")) return;
+  closeModal();
+  stopPolling();
+  const ov = node(`<div class="upd-overlay" id="updOverlay" role="alertdialog" aria-live="polite"><div class="upd-card">
+    <span class="spinner spinner--lg"></span>
+    <h3>Updating to GPMC ${esc(version)}</h3>
+    <p class="muted" id="updMsg">Starting</p>
+    <div class="progress"><div class="progress__bar" id="updBar" style="width:5%"></div></div>
+    <p class="upd-facts">Backups carry on where they left off once GPMC is back. This page reloads by itself.</p>
+  </div></div>`);
+  document.body.appendChild(ov);
+  const fromVersion = state.session.version;
+  const started = Date.now();
+  let wentDown = false;
+  const msg = (t) => { const m = $("#updMsg"); if (m) m.textContent = t; };
+  const bar = (pct) => { const b = $("#updBar"); if (b) b.style.width = `${pct}%`; };
+  const giveUp = (text) => { ov.remove(); toast(text, "err"); startPolling(); loadUpdate(); };
+
+  const tick = async () => {
+    if (!document.getElementById("updOverlay")) return;
+    try {
+      const h = await fetch("/api/health", { cache: "no-store" }).then((r) => r.json());
+      if (h.version && h.version !== fromVersion) { msg(`GPMC ${h.version} is ready. Reloading`); bar(100); setTimeout(() => location.reload(), 700); return; }
+      const u = await api("/api/update");
+      if (u.phase === "failed") { giveUp(u.message || "The update didn't install."); return; }
+      if (wentDown && !UPDATE_BUSY.includes(u.phase)) {
+        giveUp(`GPMC couldn't install ${version}, so it's still ${fromVersion}.`); return;
+      }
+      if (!wentDown) {
+        msg(u.message || "Working");
+        bar(u.phase === "downloading" ? Math.round(5 + (u.progress || 0) * 65) : u.phase === "installing" ? 80 : 90);
+      }
+    } catch {
+      wentDown = true; msg(`Installing GPMC ${version}. GPMC reopens by itself.`); bar(92);
+    }
+    if (Date.now() - started > 6 * 60 * 1000) msg("This is taking longer than it should. If GPMC doesn't come back, start it from the Start menu.");
+    setTimeout(tick, 1500);
+  };
+  tick();
 }
 
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {

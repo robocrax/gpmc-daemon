@@ -4,9 +4,10 @@ When a phone shares its camera folder, Syncthing holds it as a *pending* offer
 until someone says where it should go. GPMC decides per account:
 
 * the phone already sends to an account (it shares another folder inside that
-  account's folder, or was linked to it in Device Sync) and that account is set
-  to "accept automatically" (the default): the folder is accepted straight away,
-  receive-only, into a subfolder of the account's folder;
+  account's folder, or was linked to it in Device Sync), or there is only one
+  account, and that account is set to "accept automatically" (the default): the
+  folder is accepted straight away, receive-only, into a subfolder of the
+  account's folder;
 * otherwise the offer waits in the dashboard, which asks which account it is for
   and where to put it.
 """
@@ -45,7 +46,8 @@ def account_for_device(device_id: str, folders: list[dict] | None = None) -> dic
         for acc in accounts:
             if f.get("path") and paths.contains(paths.account_path(acc), f["path"]):
                 return acc
-    return None
+    # Not linked to an account yet: with only one account, there's no choice to make.
+    return accounts[0] if len(accounts) == 1 else None
 
 
 def suggested_path(acc: dict, label: str, device_name: str, folders: list[dict] | None = None) -> str:
@@ -142,6 +144,11 @@ def auto_accept_once() -> int:
     finally:
         _lock.release()
     return done
+
+
+def accept_soon() -> None:
+    """Accept waiting offers now (after a phone was linked or an account switched to automatic)."""
+    threading.Thread(target=auto_accept_once, name="shares-now", daemon=True).start()
 
 
 def start() -> None:

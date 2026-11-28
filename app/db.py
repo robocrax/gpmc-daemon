@@ -58,6 +58,8 @@ DEFAULT_SETTINGS = {
     "theme": "system",
     "setup_done": "false",
     "ui_password_hash": "",
+    "update_check": "true" if config.UPDATE_CHECK else "false",
+    "auto_update": "true" if config.AUTO_UPDATE else "false",
 }
 
 # Columns added after the first release; init() adds them to older databases.

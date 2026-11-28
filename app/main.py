@@ -18,8 +18,8 @@ except Exception:
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, scheduler, security, shares
-from .routes import accounts, media, session, syncthing
+from . import config, db, scheduler, security, shares, updater
+from .routes import accounts, media, session, syncthing, update
 
 WEB_DIR = os.path.join(os.path.dirname(__file__), "web")
 
@@ -66,11 +66,13 @@ def create_app() -> FastAPI:
     app.include_router(accounts.router)
     app.include_router(media.router)
     app.include_router(syncthing.router)
+    app.include_router(update.router)
 
     @app.on_event("startup")
     def _start() -> None:
         scheduler.start()
         shares.start()
+        updater.start()
 
     # SPA + static assets (mounted last so /api/* wins).
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

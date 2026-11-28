@@ -109,6 +109,7 @@ def link(payload: LinkDevice, auth=Depends(security.require)):
                and any(d["deviceID"] == dev_id for d in f.get("devices", [])):
                 syncthing.unshare(f["id"], dev_id)
         db.add_history(acc["id"], f"Linked a device to backup ({dev_id[:7]}…)", "info")
+        shares.accept_soon()  # shares the phone already offered go to this account now
         return {"status": "ok"}
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail=f"Syncthing rejected the change: {exc.response.text[:200]}")

@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 APP_NAME = "GPMC Daemon"
-VERSION = "2.2.2"
+VERSION = "2.3.0"
 
 
 def _bool(name: str, default: bool = False) -> bool:
@@ -71,6 +71,14 @@ OTHER_SYNCTHING = _bool("GPMC_OTHER_SYNCTHING", False)
 # Websites allowed to find a running companion and show its dashboard in a frame
 # (googlephotos.robocrax.com). Space-separated origins.
 SITE_ORIGINS = os.getenv("GPMC_SITE_ORIGINS", "https://googlephotos.robocrax.com").split()
+
+# Self-update. GPMC checks GitHub releases of this repo; both switches can also be
+# changed later in the dashboard (these only seed the first start).
+UPDATE_REPO = os.getenv("GPMC_UPDATE_REPO", "robocrax/gpmc-daemon")
+# Release feed (GitHub's "latest release" API); override for a mirror or for testing.
+UPDATE_URL = os.getenv("GPMC_UPDATE_URL", f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest")
+UPDATE_CHECK = _bool("GPMC_UPDATE_CHECK", True)
+AUTO_UPDATE = _bool("GPMC_AUTO_UPDATE", True)
 
 # Lets the UI reveal a stored auth_data string (off by default; it's a long-lived token).
 ALLOW_REVEAL_AUTH = _bool("ALLOW_REVEAL_AUTH", False)

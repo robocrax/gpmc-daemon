@@ -42,6 +42,11 @@ def scan_media(folder: str, recursive: bool = True) -> tuple[list[str], int]:
     return files, excluded
 
 
+def any_busy() -> bool:
+    with _RUNNING_LOCK:
+        return bool(_RUNNING)
+
+
 def is_busy(account_id: int) -> bool:
     with _RUNNING_LOCK:
         return account_id in _RUNNING

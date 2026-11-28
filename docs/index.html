@@ -316,11 +316,80 @@ h3 {
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; justify-items: end; }
 @media (max-width: 720px) { .foot .wrap { grid-template-columns: 1fr; } .foot ul { justify-items: start; } }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .qa summary::after { transition: none; }
+/* ---------- the flow: phone, computer, Google Photos, every device ---------- */
+.flow { padding-bottom: clamp(40px, 6vw, 80px); }
+.flow h2 { max-width: none; margin-bottom: clamp(16px, 2.4vw, 26px); font-size: clamp(1.35rem, 2.3vw, 1.85rem); font-variation-settings: "wdth" 110; }
+.flow__fig {
+  margin: 0; padding: clamp(14px, 2.4vw, 30px) clamp(10px, 2vw, 26px);
+  background: radial-gradient(120% 90% at 50% 40%, #121a22 0%, var(--stage) 55%, #0a0f14 100%);
+  border: 1px solid var(--edge); border-radius: 20px;
 }
+.flow__svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+.flow__svg--m { display: none; max-width: 420px; margin: 0 auto; }
+@media (max-width: 720px) { .flow__svg--w { display: none; } .flow__svg--m { display: block; } .flow__fig { border-radius: 14px; } }
+.flow__svg .t { font-size: 27px; font-weight: 680; fill: var(--light); font-variation-settings: "wdth" 108; }
+.flow__svg .s { font-size: 20px; font-weight: 450; fill: var(--dim); }
+.flow__svg--m .t { font-size: 19px; }
+.flow__svg--m .s { font-size: 15.5px; }
+.flow__svg .dev { fill: var(--panel); stroke: var(--edge-2); stroke-width: 3; stroke-linejoin: round; }
+.flow__svg--m .dev { stroke-width: 2.2; }
+.flow__svg .scr { fill: #0a0f14; }
+.flow__svg .wire { fill: none; stroke: var(--edge-2); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .5 11; }
+.flow__svg .chev { fill: none; stroke: var(--edge-2); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.flow__svg .dot { fill: var(--amber); }
+.flow__svg .glow { fill: var(--amber); opacity: .22; }
+.flow__svg .pic { fill: var(--amber); }
+.flow__svg .mtn { fill: var(--amber-ink); }
+.flow__svg .mark { fill: none; stroke: var(--amber); stroke-width: 3; }
+.flow__svg .markdot { fill: var(--amber); }
+.flow__svg .ring { fill: none; stroke: var(--amber); stroke-width: 2; }
+.flow__svg .tick { fill: none; stroke: var(--amber); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.flow__svg .ok { fill: #4cc38a; }
+.flow__svg .pill { fill: rgba(76, 195, 138, .1); stroke: rgba(76, 195, 138, .55); stroke-width: 1.5; }
+.flow__svg .ontext { font-size: 17px; font-weight: 620; fill: #9fe3bf; }
+.flow__svg--m .ontext { font-size: 14px; }
+.flow__note {
+  display: flex; gap: 16px; align-items: flex-start;
+  margin-top: 18px; max-width: 860px; padding: 16px 20px;
+  border: 1px solid rgba(232, 165, 74, .5); border-radius: 14px; background: rgba(232, 165, 74, .08);
+  color: #c9d3dc; font-size: 1.04rem;
+}
+.flow__note svg { flex: none; width: 44px; height: 26px; margin-top: 1px; color: var(--amber); }
+.flow__note p { margin: 0; }
+.flow__note b { color: var(--light); font-weight: 680; }
+
+/* the step-by-step film, in the set-up section */
+.filmbox { margin-top: clamp(28px, 4vw, 44px); padding: clamp(14px, 2.4vw, 28px); background: var(--ink); color: var(--light); border-radius: 22px; }
+.filmbox > h3 { margin: 0 0 6px; }
+.filmbox > p { margin: 0 0 18px; color: var(--dim); }
+.filmbox .film { padding-bottom: 0; }
+
+/* App mode: GPMC is running on this computer, so the page becomes GPMC Sync, full screen.
+   is-app-pending hides the explainer while the page checks for GPMC (only when it has a hint). */
+html.is-app, html.is-app body, html.is-app-pending, html.is-app-pending body { height: 100%; overflow: hidden; background: var(--ink); }
+html.is-app .top, html.is-app #start, html.is-app #film, html.is-app #flow, html.is-app .sec, html.is-app .foot,
+html.is-app .sync__bar, html.is-app .sync__note,
+html.is-app-pending .top, html.is-app-pending #start, html.is-app-pending #film, html.is-app-pending #flow,
+html.is-app-pending .sec, html.is-app-pending .foot { display: none !important; }
+html.is-app .sync { position: fixed; inset: 0; z-index: 10; max-width: none; margin: 0; padding: 0; }
+html.is-app .sync__frame { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
+/* An older GPMC that can't update itself: one slim line above the dashboard. */
+html.is-app .sync { display: flex; flex-direction: column; }
+html.is-app .sync__frame { flex: 1; min-height: 0; height: auto; }
+.sync__update { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
+  padding: 9px 16px; background: var(--amber, #e8a54a); color: #0b1016; font-size: 14px; font-weight: 550; text-align: center; }
+.sync__update[hidden] { display: none; }
+.sync__update a { color: #0b1016; font-weight: 700; text-underline-offset: 3px; }
 </style>
+<script>
+  // Seen GPMC here before, or GPMC opened this page: hide the explainer while checking,
+  // so it doesn't flash before GPMC Sync takes over. Removed again if GPMC isn't found.
+  try {
+    if (location.hash !== "#explainer" &&
+        (new URLSearchParams(location.search).get("companion") || localStorage.getItem("gpmc.companion.port")))
+      document.documentElement.classList.add("is-app-pending");
+  } catch {}
+</script>
 </head>
 <body>
 
@@ -331,7 +400,7 @@ h3 {
       <b>GPMC</b>
     </a>
     <nav aria-label="Page">
-      <a href="#film">How it works</a>
+      <a href="#flow">How it works</a>
       <a href="#setup">Set it up</a>
       <a href="#questions">Questions</a>
       <a class="keep" href="https://github.com/robocrax/gpmc-daemon">GitHub</a>
@@ -347,6 +416,10 @@ h3 {
       <a class="sync__link" id="syncOpen" href="#" target="_blank" rel="noopener">Open in its own window</a>
       <button class="sync__link" id="syncHide" type="button">Show the explainer</button>
     </div>
+    <p class="sync__update" id="syncUpdate" hidden>
+      <span>A new version of GPMC is ready. Install it once, and from then on GPMC updates itself.</span>
+      <a id="syncUpdateLink" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe">Download the update</a>
+    </p>
     <iframe class="sync__frame" id="syncFrame" title="GPMC Sync dashboard"></iframe>
     <p class="small sync__note">This is GPMC on your own computer, shown here. Your photos and Google sign-in stay on your computer; this website never sees them.</p>
   </section>
@@ -364,36 +437,121 @@ h3 {
     </div>
   </div>
 
-  <section class="wrap film" id="film" aria-label="Explainer film">
-    <div class="screen">
-      <svg id="stage" class="stage" viewBox="0 0 1600 900" role="img" aria-label="Animated explainer: photos travel from a phone to your own computer, then to Google Photos. The same steps are written out below the player."></svg>
-      <p class="cap" aria-hidden="true"><span id="cap"></span></p>
-      <div class="endbar">
-        <a class="btn btn--solid endcta" id="endcta" href="#start" hidden>Get started</a>
-        <button class="btn btn--solid again" id="again" type="button" hidden>Play the explainer</button>
+  <section class="wrap flow" id="flow" aria-labelledby="flowTitle">
+    <h2 id="flowTitle">Take a photo, and it's in Google Photos on all your devices.</h2>
+    <figure class="flow__fig">
+      <div role="img" aria-label="Your phone sends each new photo to your computer, where GPMC must be running. GPMC uploads it to Google Photos at original quality, and you see it on your phone, tablet and laptop in the Google Photos app.">
+      <svg class="flow__svg flow__svg--w" viewBox="0 0 1400 520" aria-hidden="true">
+        <!-- wires -->
+        <path class="wire" d="M222 250 H404"/><path class="chev" d="M396 241 L406 250 L396 259"/>
+        <path class="wire" d="M656 250 H826"/><path class="chev" d="M818 241 L828 250 L818 259"/>
+        <path class="wire" d="M995 250 C1090 250 1105 140 1200 140"/>
+        <path class="wire" d="M995 250 H1166"/>
+        <path class="wire" d="M995 250 C1090 250 1100 362 1158 362"/>
+        <!-- your phone -->
+        <rect class="dev" x="95" y="140" width="112" height="208" rx="20"/>
+        <rect class="scr" x="106" y="160" width="90" height="168" rx="8"/>
+        <g opacity="0"><rect x="118" y="205" width="66" height="66" rx="6" class="pic"/><path d="M125.92 261.76 L144.4 236.68 L156.28 251.2 L164.2 243.28 L177.4 261.76 Z" class="mtn"/><circle cx="165.51999999999998" cy="223.48" r="5.9" class="mtn"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.020;0.050;0.930;0.970;1"/></g>
+        <text class="t" x="151" y="398" text-anchor="middle">Your phone</text>
+        <text class="s" x="151" y="430" text-anchor="middle">You take a photo</text>
+        <!-- your computer, the relay -->
+        <rect class="dev" x="420" y="160" width="220" height="142" rx="10"/>
+        <rect class="scr" x="432" y="172" width="196" height="118" rx="4"/>
+        <circle cx="530" cy="231" r="24" class="mark"/><circle cx="530" cy="231" r="8" class="markdot"/>
+        <circle cx="530" cy="231" r="24" class="ring" opacity="0"><animate attributeName="r" dur="9s" repeatCount="indefinite" values="24;24;64;64" keyTimes="0;0.28;0.400;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;.8;0;0;0" keyTimes="0;0.280;0.290;0.400;0.410;1"/></circle>
+        <circle cx="612" cy="188" r="6" class="ok"/>
+        <path class="dev" d="M512 302 L504 330 H556 L548 302 Z"/>
+        <rect class="dev" x="478" y="330" width="104" height="10" rx="5"/>
+        <text class="t" x="530" y="398" text-anchor="middle">Your computer</text>
+        <text class="s" x="530" y="430" text-anchor="middle">GPMC sends it on</text>
+        <rect class="pill" x="396" y="450" width="268" height="36" rx="18"/>
+        <circle cx="418" cy="468" r="5" class="ok"/>
+        <text class="ontext" x="540" y="474" text-anchor="middle">Must be on, GPMC running</text>
+        <!-- Google Photos -->
+        <path class="dev" d="M845 305 H975 A42 42 0 0 0 980 222 A60 60 0 0 0 866 205 A48 48 0 0 0 845 305 Z"/>
+        <path d="M892.4 262 l14.0 14.0 l25.2 -28.0" class="tick" opacity="0"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.560;0.590;0.93;0.97;1"/></path>
+        <circle cx="912" cy="258" r="30" class="ring" opacity="0"><animate attributeName="r" dur="9s" repeatCount="indefinite" values="30;30;80;80" keyTimes="0;0.56;0.680;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;.8;0;0;0" keyTimes="0;0.560;0.570;0.680;0.690;1"/></circle>
+        <text class="t" x="912" y="398" text-anchor="middle">Google Photos</text>
+        <text class="s" x="912" y="430" text-anchor="middle">At original quality,</text>
+        <text class="s" x="912" y="456" text-anchor="middle">without using your storage</text>
+        <!-- seen on every device -->
+        <text class="t" x="1240" y="62" text-anchor="middle">On all your devices</text>
+        <rect class="dev" x="1213" y="95" width="54" height="92" rx="10"/>
+        <rect class="scr" x="1219" y="104" width="42" height="74" rx="4"/>
+        <g opacity="0"><rect x="1224" y="124" width="32" height="32" rx="3" class="pic"/><path d="M1227.84 151.52 L1236.8 139.36 L1242.56 146.4 L1246.4 142.56 L1252.8 151.52 Z" class="mtn"/><circle cx="1247.04" cy="132.96" r="2.9" class="mtn"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.800;0.830;0.930;0.970;1"/></g>
+        <rect class="dev" x="1178" y="212" width="124" height="88" rx="10"/>
+        <rect class="scr" x="1188" y="221" width="104" height="70" rx="4"/>
+        <g opacity="0"><rect x="1220" y="236" width="40" height="40" rx="4" class="pic"/><path d="M1224.8 270.4 L1236.0 255.2 L1243.2 264.0 L1248.0 259.2 L1256.0 270.4 Z" class="mtn"/><circle cx="1248.8" cy="247.2" r="3.6" class="mtn"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.820;0.850;0.930;0.970;1"/></g>
+        <rect class="dev" x="1170" y="322" width="140" height="84" rx="6"/>
+        <rect class="scr" x="1178" y="329" width="124" height="70" rx="3"/>
+        <g opacity="0"><rect x="1220" y="344" width="40" height="40" rx="4" class="pic"/><path d="M1224.8 378.4 L1236.0 363.2 L1243.2 372.0 L1248.0 367.2 L1256.0 378.4 Z" class="mtn"/><circle cx="1248.8" cy="355.2" r="3.6" class="mtn"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.840;0.870;0.930;0.970;1"/></g>
+        <path class="dev" d="M1152 406 H1328 L1318 418 H1162 Z"/>
+        <text class="s" x="1240" y="456" text-anchor="middle">Phone, tablet, laptop:</text>
+        <text class="s" x="1240" y="482" text-anchor="middle">in the Google Photos app</text>
+        <!-- the photo travelling -->
+        <g opacity="0"><circle r="18" class="glow"/><circle r="9" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M222 250 H404" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.08;0.28;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.070;0.080;0.280;0.290;1"/></g>
+        <g opacity="0"><circle r="18" class="glow"/><circle r="9" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M656 250 H826" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.38;0.56;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.370;0.380;0.560;0.570;1"/></g>
+        <g opacity="0"><circle r="18" class="glow"/><circle r="9" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M995 250 C1090 250 1105 140 1200 140" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.64;0.8;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.630;0.640;0.800;0.810;1"/></g>
+        <g opacity="0"><circle r="18" class="glow"/><circle r="9" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M995 250 H1166" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.64;0.78;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.630;0.640;0.780;0.790;1"/></g>
+        <g opacity="0"><circle r="18" class="glow"/><circle r="9" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M995 250 C1090 250 1100 362 1158 362" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.64;0.8;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.630;0.640;0.800;0.810;1"/></g>
+      </svg>
+      <svg class="flow__svg flow__svg--m" viewBox="0 0 390 700" aria-hidden="true">
+        <path class="wire" d="M80 142 V196"/><path class="chev" d="M72 188 L80 197 L88 188"/>
+        <path class="wire" d="M80 322 V386"/><path class="chev" d="M72 378 L80 387 L88 378"/>
+        <path class="wire" d="M80 480 V560"/>
+        <path class="wire" d="M80 480 C80 530 195 515 195 562"/>
+        <path class="wire" d="M80 480 C80 530 310 505 310 562"/>
+        <!-- your phone -->
+        <rect class="dev" x="50" y="22" width="60" height="112" rx="12"/>
+        <rect class="scr" x="57" y="33" width="46" height="90" rx="5"/>
+        <g opacity="0"><rect x="62" y="58" width="36" height="36" rx="3" class="pic"/><path d="M66.32 88.96000000000001 L76.4 75.28 L82.88 83.2 L87.2 78.88 L94.4 88.96000000000001 Z" class="mtn"/><circle cx="87.92" cy="68.08" r="3.2" class="mtn"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.020;0.050;0.930;0.970;1"/></g>
+        <text class="t" x="160" y="72">Your phone</text>
+        <text class="s" x="160" y="97">You take a photo</text>
+        <!-- your computer -->
+        <rect class="dev" x="20" y="212" width="120" height="80" rx="7"/>
+        <rect class="scr" x="27" y="219" width="106" height="66" rx="3"/>
+        <circle cx="80" cy="252" r="14" class="mark"/><circle cx="80" cy="252" r="5" class="markdot"/>
+        <circle cx="80" cy="252" r="14" class="ring" opacity="0"><animate attributeName="r" dur="9s" repeatCount="indefinite" values="14;14;40;40" keyTimes="0;0.28;0.400;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;.8;0;0;0" keyTimes="0;0.280;0.290;0.400;0.410;1"/></circle>
+        <circle cx="124" cy="229" r="4" class="ok"/>
+        <path class="dev" d="M72 292 L68 306 H92 L88 292 Z"/>
+        <rect class="dev" x="54" y="306" width="52" height="6" rx="3"/>
+        <text class="t" x="160" y="244">Your computer</text>
+        <text class="s" x="160" y="269">GPMC sends it on</text>
+        <rect class="pill" x="156" y="282" width="208" height="30" rx="15"/>
+        <circle cx="173" cy="297" r="4" class="ok"/>
+        <text class="ontext" x="267" y="302" text-anchor="middle">Must be on, GPMC running</text>
+        <!-- Google Photos -->
+        <path class="dev" d="M42 470 H118 A25 25 0 0 0 121 421 A35 35 0 0 0 55 411 A28 28 0 0 0 42 470 Z"/>
+        <path d="M70.1 446 l8.5 8.5 l15.299999999999999 -17.0" class="tick" opacity="0"><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.560;0.590;0.93;0.97;1"/></path>
+        <circle cx="82" cy="444" r="20" class="ring" opacity="0"><animate attributeName="r" dur="9s" repeatCount="indefinite" values="20;20;50;50" keyTimes="0;0.56;0.680;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;.8;0;0;0" keyTimes="0;0.560;0.570;0.680;0.690;1"/></circle>
+        <text class="t" x="160" y="428">Google Photos</text>
+        <text class="s" x="160" y="453">At original quality,</text>
+        <text class="s" x="160" y="475">without using your storage</text>
+        <!-- seen on every device -->
+        <rect class="dev" x="64" y="564" width="32" height="56" rx="6"/>
+        <rect class="scr" x="68" y="570" width="24" height="44" rx="3"/>
+        <g opacity="0"><rect x="70" y="581" width="20" height="20" rx="3" class="pic"/><path d="M72.4 598.2 L78.0 590.6 L81.6 595.0 L84.0 592.6 L88.0 598.2 Z" class="mtn"/><circle cx="84.4" cy="586.6" r="2.0" class="mtn"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.800;0.830;0.930;0.970;1"/></g>
+        <rect class="dev" x="158" y="566" width="74" height="52" rx="6"/>
+        <rect class="scr" x="164" y="571" width="62" height="42" rx="3"/>
+        <g opacity="0"><rect x="183" y="580" width="24" height="24" rx="3" class="pic"/><path d="M185.88 600.64 L192.6 591.52 L196.92 596.8 L199.8 593.92 L204.6 600.64 Z" class="mtn"/><circle cx="200.28" cy="586.72" r="2.2" class="mtn"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.820;0.850;0.930;0.970;1"/></g>
+        <rect class="dev" x="268" y="564" width="84" height="50" rx="4"/>
+        <rect class="scr" x="273" y="568" width="74" height="42" rx="2"/>
+        <g opacity="0"><rect x="298" y="577" width="24" height="24" rx="3" class="pic"/><path d="M300.88 597.64 L307.6 588.52 L311.92 593.8 L314.8 590.92 L319.6 597.64 Z" class="mtn"/><circle cx="315.28" cy="583.72" r="2.2" class="mtn"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.840;0.870;0.930;0.970;1"/></g>
+        <path class="dev" d="M258 614 H362 L356 622 H264 Z"/>
+        <text class="t" x="195" y="664" text-anchor="middle">On all your devices</text>
+        <text class="s" x="195" y="689" text-anchor="middle">in the Google Photos app</text>
+        <g opacity="0"><circle r="14" class="glow"/><circle r="7" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M80 142 V196" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.08;0.28;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.070;0.080;0.280;0.290;1"/></g>
+        <g opacity="0"><circle r="14" class="glow"/><circle r="7" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M80 322 V386" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.38;0.56;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.370;0.380;0.560;0.570;1"/></g>
+        <g opacity="0"><circle r="14" class="glow"/><circle r="7" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M80 480 V560" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.64;0.8;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.630;0.640;0.800;0.810;1"/></g>
+        <g opacity="0"><circle r="14" class="glow"/><circle r="7" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M80 480 C80 530 195 515 195 562" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.64;0.8;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.630;0.640;0.800;0.810;1"/></g>
+        <g opacity="0"><circle r="14" class="glow"/><circle r="7" class="dot"/><animateMotion dur="9s" repeatCount="indefinite" path="M80 480 C80 530 310 505 310 562" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.64;0.8;1"/><animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.630;0.640;0.800;0.810;1"/></g>
+      </svg>
       </div>
+    </figure>
+    <div class="flow__note">
+      <svg viewBox="0 0 44 26" aria-hidden="true"><rect x="1" y="1" width="42" height="24" rx="12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="13" r="7" fill="currentColor"/></svg>
+      <p><b>Turn off Backup in the Google Photos app on your phone.</b> GPMC does the uploading. If the app backs up as well, it uploads the same photos again, and its copies count against your Google storage. Keep the app for viewing.</p>
     </div>
-    <div class="ctl">
-      <button class="pp" id="pp" type="button" aria-label="Play"></button>
-      <input class="scrub" id="scrub" type="range" min="0" max="63" step="0.05" value="0" aria-label="Position in the explainer">
-      <span class="time" id="time">0:00 / 1:03</span>
-    </div>
-    <ol class="chaps" id="chaps" aria-label="Chapters"></ol>
-    <details class="script">
-      <summary>Read the explainer as text</summary>
-      <ol>
-        <li>Setting up takes a minute. Open Device Sync in GPMC and it shows a code.</li>
-        <li>In Synctrain on your iPhone, tap Add device and point the camera at the code. On Android, any Syncthing app does the same.</li>
-        <li>Pick the Google account for that phone and turn on photo backup. That is the whole setup.</li>
-        <li>Now just take photos. Everything after that is automatic.</li>
-        <li>The app sends each new photo to your computer. It travels encrypted from your phone to your computer, and your phone keeps every original.</li>
-        <li>GPMC picks the photos up and uploads them to your Google Photos account. The file that left your phone is the file that arrives.</li>
-        <li>Once Google has a photo, your computer clears its copy. Nothing is deleted from your phone.</li>
-        <li>GPMC works quietly in the background and checks for new photos every five minutes.</li>
-        <li>Add the whole family. Each phone backs up to its own Google account.</li>
-        <li>Get started: install GPMC on your computer. It takes a minute.</li>
-      </ol>
-    </details>
   </section>
 
 </div>
@@ -402,6 +560,41 @@ h3 {
     <div class="wrap">
       <h2>Set it up once, then just take photos.</h2>
       <p class="intro">You need a Windows PC or a Mac, a Google account and a Syncthing app on your phone. Everything runs on your own devices.</p>
+      <div class="filmbox">
+        <h3>How setting up works</h3>
+        <p>A one-minute film of the steps below, from installing GPMC to the first photos going up.</p>
+        <div class="film" id="film" role="region" aria-label="How setting up works, as a film">
+          <div class="screen">
+            <svg id="stage" class="stage" viewBox="0 0 1600 900" role="img" aria-label="Animated explainer: photos travel from a phone to your own computer, then to Google Photos. The same steps are written out below the player."></svg>
+            <p class="cap" aria-hidden="true"><span id="cap"></span></p>
+            <div class="endbar">
+              <a class="btn btn--solid endcta" id="endcta" href="#start" hidden>Get started</a>
+              <button class="btn btn--solid again" id="again" type="button" hidden>Play the explainer</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <button class="pp" id="pp" type="button" aria-label="Play"></button>
+            <input class="scrub" id="scrub" type="range" min="0" max="63" step="0.05" value="0" aria-label="Position in the explainer">
+            <span class="time" id="time">0:00 / 1:03</span>
+          </div>
+          <ol class="chaps" id="chaps" aria-label="Chapters"></ol>
+          <details class="script">
+            <summary>Read the explainer as text</summary>
+            <ol>
+              <li>Setting up takes a minute. Open Device Sync in GPMC and it shows a code.</li>
+              <li>In Synctrain on your iPhone, tap Add device and point the camera at the code. On Android, any Syncthing app does the same.</li>
+              <li>Pick the Google account for that phone and turn on photo backup in Synctrain. That is the whole setup.</li>
+              <li>Now just take photos. Everything after that is automatic.</li>
+              <li>The app sends each new photo to your computer. It travels encrypted from your phone to your computer, and your phone keeps every original.</li>
+              <li>GPMC picks the photos up and uploads them to your Google Photos account. The file that left your phone is the file that arrives.</li>
+              <li>Once Google has a photo, your computer clears its copy. Nothing is deleted from your phone.</li>
+              <li>GPMC works quietly in the background and checks for new photos every five minutes.</li>
+              <li>Add the whole family. Each phone backs up to its own Google account.</li>
+              <li>Get started: install GPMC on your computer. It takes a minute.</li>
+            </ol>
+          </details>
+        </div>
+      </div>
 
       <ol class="steps">
         <li>
@@ -433,6 +626,7 @@ h3 {
               </div>
             </dl>
             <p>When the shared folder appears on the phone, accept it, point it at your camera folder and set it to Send Only. Or share your camera folder from the phone: GPMC accepts it into that account's folder, or asks you on its dashboard which account and folder it should go to. New photos start arriving on their own.</p>
+            <p class="note">Then turn off Backup in the Google Photos app on that phone. GPMC uploads the photos, so the app only needs to show them. If both upload, the app's copies count against your Google storage.</p>
           </div>
         </li>
       </ol>
@@ -470,6 +664,10 @@ h3 {
         <details>
           <summary>Will it delete photos from my phone?</summary>
           <p>No. Your phone only sends and your computer only receives. When GPMC clears an uploaded file from your computer, that change stays on your computer.</p>
+        </details>
+        <details>
+          <summary>Why turn off backup in the Google Photos app?</summary>
+          <p>Because GPMC already uploads your photos from your computer. If the Google Photos app on your phone backs up too, the same photos go up a second time, and the app's copies count against your Google storage. Turn off Backup in the app's settings and keep using the app to view your photos on every device.</p>
         </details>
         <details>
           <summary>Does my computer need to stay on?</summary>
@@ -1002,7 +1200,7 @@ h3 {
   const CAPS = [
     [2.3, 6.4, "Setting up takes a minute. Open Device Sync in GPMC and it shows a code."],
     [6.6, 10.9, "In Synctrain on your iPhone, tap Add device and point the camera at the code."],
-    [11.1, 14.6, "Pick the Google account for that phone and turn on photo backup. That is the whole setup."],
+    [11.1, 14.6, "Pick the Google account for that phone and turn on photo backup in Synctrain. That is the whole setup."],
     [15.0, 19.1, "Now just take photos. Everything after that is automatic."],
     [19.6, 23.4, "Synctrain on iPhone, or any Syncthing app on Android, sends each new photo to your computer."],
     [23.6, 26.6, "It travels encrypted, phone to computer. Your phone keeps every original."],
@@ -1038,7 +1236,6 @@ h3 {
   });
 
   /* ---------- playback ---------- */
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = matchMedia("(max-width: 720px)");
   let t = 0, playing = false, last = 0, started = false, held = false, inView = false;
 
@@ -1075,7 +1272,7 @@ h3 {
   function play(byUser) {
     if (byUser) held = false;
     if (playing) return;
-    if (t >= D || (!started && reduce)) t = 0;
+    if (t >= D) t = 0;
     started = true; playing = true; last = performance.now();
     ui(); requestAnimationFrame(tick);
   }
@@ -1094,20 +1291,19 @@ h3 {
   build(narrow.matches);
   narrow.addEventListener("change", e => { build(e.matches); draw(); });
 
-  if (reduce) { t = 36.4; draw(); started = false; ui(); }
-  else { draw(); ui(); }
+  draw(); ui();
 
   /* play while on screen; stop when scrolled away or the tab is hidden */
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(entries => {
       inView = entries[0].isIntersecting;
-      if (inView && !reduce && !held && t < D) play(false);
+      if (inView && !held && t < D) play(false);
       else if (!inView && playing) pause(false);
     }, { threshold: .35 }).observe(svg);
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && playing) pause(false);
-    else if (!document.hidden && inView && !reduce && !held && started && t < D) play(false);
+    else if (!document.hidden && inView && !held && started && t < D) play(false);
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
 
@@ -1153,6 +1349,7 @@ h3 {
   const PORTS = [8580, 8581, 8582, 8583, 8585, 8586, 8587, 8588, 8589];
   const $ = (id) => document.getElementById(id);
   const film = $("film"), start = $("start"), sync = $("sync"), frame = $("syncFrame");
+  const root = document.documentElement, siteTitle = document.title;
 
   async function hello(port) {
     const ctl = new AbortController();
@@ -1177,17 +1374,29 @@ h3 {
   function show(found) {
     const url = `http://127.0.0.1:${found.port}/`;
     $("syncMeta").textContent = `Running on this computer, version ${found.version}`;
+    // GPMC 2.3.0 and later update themselves; older copies need one manual install.
+    const v = String(found.version || "0").split(".").map(Number);
+    const old = (v[0] || 0) * 1e6 + (v[1] || 0) * 1e3 + (v[2] || 0) < 2003000;
+    if (old && /Mac/i.test(navigator.platform || navigator.userAgent)) {
+      $("syncUpdateLink").href = "https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-mac.dmg";
+    }
+    $("syncUpdate").hidden = !old;
     $("syncOpen").href = url;
     if (frame.getAttribute("src") !== url) frame.src = url;
     sync.hidden = false;
     film.hidden = true;
     start.hidden = true;
+    root.classList.remove("is-app-pending");
+    root.classList.add("is-app");     // full screen: GPMC Sync replaces the explainer
+    document.title = "GPMC Sync";
     try { localStorage.setItem(KEY, String(found.port)); } catch {}
   }
 
   let dismissed = false;   // "Show the explainer" holds for this visit
   function hide() {
     dismissed = true;
+    root.classList.remove("is-app", "is-app-pending");
+    document.title = siteTitle;
     sync.hidden = true;
     film.hidden = false;
     start.hidden = false;
@@ -1202,6 +1411,7 @@ h3 {
     if (!userAsked && (!hint || dismissed)) return;   // never probe for first-time visitors
     if (userAsked) { btn.disabled = true; btn.textContent = "Looking for GPMC…"; }
     const found = await find(hint);
+    if (!found) root.classList.remove("is-app-pending");
     if (userAsked) { btn.disabled = false; btn.textContent = "Already installed? Open GPMC Sync"; }
     if (found) { dismissed = false; $("syncMiss").hidden = true; $("syncBlocked").hidden = true; show(found); }
     else if (params.get("companion")) {
@@ -1215,6 +1425,8 @@ h3 {
 
   $("findSync").addEventListener("click", () => look(true));
   $("syncHide").addEventListener("click", hide);
+  // googlephotos.robocrax.com/#explainer always shows the explainer, even with GPMC running.
+  if (location.hash === "#explainer") dismissed = true;
   look(false);
   // Started GPMC after opening this page? Check again when the tab comes back into view.
   document.addEventListener("visibilitychange", () => { if (!document.hidden && sync.hidden) look(false); });

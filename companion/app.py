@@ -584,6 +584,31 @@ def main(argv: list[str]) -> int:
 
     locations = PhotoLocations(notify)
 
+    from app import updater
+
+    def update_ready(version: str) -> None:
+        if updater.status()["self_install"]:
+            notify(f"GPMC {version} is ready. Right-click GPMC and choose Update to install it.")
+        else:
+            notify(f"GPMC {version} is available. Right-click GPMC and choose Download.")
+
+    updater.listeners.append(update_ready)
+
+    def update_label(_item=None) -> str:
+        st = updater.status()
+        return f"Update to {st['latest']}" if st["self_install"] else f"Download GPMC {st['latest']}"
+
+    def update_visible(_item=None) -> bool:
+        return updater.status()["available"]
+
+    def do_update(*_):
+        st = updater.status()
+        if st["can_install"]:
+            if updater.install():
+                notify(f"Updating to GPMC {st['latest']}. GPMC will close and reopen by itself.")
+        elif not QUIET:
+            webbrowser.open(st["download_url"] or st["notes_url"])
+
     def menu_items():
         return (
             pystray.MenuItem("Open GPMC", open_ui, default=True),
@@ -593,6 +618,7 @@ def main(argv: list[str]) -> int:
             pystray.MenuItem("Start when I sign in", lambda *_: set_autostart(not autostart_enabled()),
                              checked=lambda _i: autostart_enabled()),
             pystray.Menu.SEPARATOR,
+            pystray.MenuItem(update_label, do_update, visible=update_visible),
             pystray.MenuItem(f"Version {app_config.VERSION}", None, enabled=False),
             pystray.MenuItem("Quit GPMC", quit_app),
         )
