@@ -360,6 +360,7 @@ h3 {
       </div>
       <p class="small">Windows 10 or 11, no admin prompt, Syncthing included. <button class="linkish" id="findSync" type="button">Already installed? Open GPMC Sync</button></p>
       <p class="small sync-miss" id="syncMiss" hidden>GPMC isn't running on this computer. Start it from the Start menu, then try again.</p>
+      <p class="small sync-miss" id="syncBlocked" hidden>GPMC is running, but this browser didn't let the page reach it. Allow access to devices on this computer when the browser asks, or <a id="syncDirect" href="#">open GPMC directly</a>.</p>
     </div>
   </div>
 
@@ -1202,7 +1203,13 @@ h3 {
     if (userAsked) { btn.disabled = true; btn.textContent = "Looking for GPMC…"; }
     const found = await find(hint);
     if (userAsked) { btn.disabled = false; btn.textContent = "Already installed? Open GPMC Sync"; }
-    if (found) { dismissed = false; $("syncMiss").hidden = true; show(found); }
+    if (found) { dismissed = false; $("syncMiss").hidden = true; $("syncBlocked").hidden = true; show(found); }
+    else if (params.get("companion")) {
+      // GPMC itself opened this page, so it is running: the browser blocked the connection.
+      $("syncDirect").href = `http://127.0.0.1:${Number(params.get("companion"))}/`;
+      $("syncBlocked").hidden = false;
+      $("start").scrollIntoView({ block: "center" });
+    }
     else if (userAsked) { $("syncMiss").hidden = false; }
   }
 

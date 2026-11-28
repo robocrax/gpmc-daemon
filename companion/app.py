@@ -58,6 +58,9 @@ def _data_root() -> Path:
 ROOT = _data_root()
 STATE_FILE = ROOT / "companion.json"
 QUIET = bool(os.environ.get("GPMC_QUIET"))  # tests: no browser, no notifications
+# GPMC opens as "GPMC Sync" on the website, which shows this computer's dashboard in place.
+# Set GPMC_SITE_URL to "" to open the dashboard straight from 127.0.0.1 instead.
+SITE_URL = os.environ.get("GPMC_SITE_URL", "https://googlephotos.robocrax.com/")
 
 log = logging.getLogger("gpmc.companion")
 
@@ -119,6 +122,22 @@ def _load_state() -> dict:
         return json.loads(STATE_FILE.read_text(encoding="utf-8"))
     except Exception:
         return {}
+
+
+def _site_or_local(local_url: str) -> str:
+    """GPMC Sync on the website (it finds this companion and shows its dashboard), or the
+    local dashboard when the website can't be reached, e.g. offline."""
+    if not SITE_URL:
+        return local_url
+    port = local_url.rstrip("/").rsplit(":", 1)[-1]
+    try:
+        import httpx
+        httpx.head(SITE_URL, timeout=4, follow_redirects=True).raise_for_status()
+    except Exception:
+        log.info("website unreachable; opening the dashboard locally")
+        return local_url
+    sep = "&" if "?" in SITE_URL else "?"
+    return f"{SITE_URL}{sep}companion={port}"
 
 
 def _running_url() -> str | None:
@@ -491,7 +510,7 @@ def main(argv: list[str]) -> int:
     url = _running_url()
     if url:  # already running: just show it
         if "--background" not in argv and not QUIET:
-            webbrowser.open(url)
+            webbrowser.open(_site_or_local(url))
         return 0
 
     first_run = not STATE_FILE.exists()
@@ -531,6 +550,10 @@ def main(argv: list[str]) -> int:
 
     def open_ui(*_):
         if not QUIET:
+            webbrowser.open(_site_or_local(url))
+
+    def open_local(*_):
+        if not QUIET:
             webbrowser.open(url)
 
     import pystray
@@ -564,6 +587,7 @@ def main(argv: list[str]) -> int:
     def menu_items():
         return (
             pystray.MenuItem("Open GPMC", open_ui, default=True),
+            pystray.MenuItem("Open GPMC on this computer only", open_local),
             pystray.MenuItem("Photos location", pystray.Menu(locations.items)),
             pystray.MenuItem("Open photos folder", lambda *_: _open_folder(Path(app_config.SYNC_DIR))),
             pystray.MenuItem("Start when I sign in", lambda *_: set_autostart(not autostart_enabled()),
