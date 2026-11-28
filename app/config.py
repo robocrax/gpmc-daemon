@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 APP_NAME = "GPMC Daemon"
-VERSION = "2.2.1"
+VERSION = "2.2.2"
 
 
 def _bool(name: str, default: bool = False) -> bool:
