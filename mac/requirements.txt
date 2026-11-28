@@ -1,0 +1,3 @@
+# Extra packages for building the Mac app (on top of ../requirements.txt and ../companion/requirements.txt).
+# pywebview pulls in PyObjC (Cocoa, WebKit) on macOS; pystray uses it for the menu-bar icon.
+pyinstaller==6.22.3

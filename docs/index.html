@@ -134,7 +134,7 @@ h3 {
 .sync__note { margin: 12px 0 0; font-size: .9rem; color: var(--dim); }
 
 /* ---------- the film ---------- */
-.film { padding-top: clamp(12px, 2vw, 28px); padding-bottom: clamp(20px, 3vw, 40px); }
+.film { padding-bottom: clamp(36px, 6vw, 80px); }
 .screen {
   position: relative;
   background: radial-gradient(120% 90% at 50% 40%, #121a22 0%, var(--stage) 55%, #0a0f14 100%);
@@ -166,11 +166,13 @@ h3 {
   background: rgba(8, 12, 16, .82);
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-.again {
+.endbar {
   position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%);
-  box-shadow: 0 10px 40px -10px rgba(232, 165, 74, .55);
+  display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; width: max-content; max-width: 92%;
 }
-.again[hidden] { display: none; }
+.again, .endcta { box-shadow: 0 10px 40px -10px rgba(232, 165, 74, .55); }
+.endbar .again.is-secondary { background: rgba(8, 12, 16, .82); color: var(--light); border: 1px solid var(--edge-2); box-shadow: none; }
+.again[hidden], .endcta[hidden] { display: none; }
 .sync[hidden], .film[hidden], .head[hidden], .sync-miss[hidden] { display: none !important; }
 
 .ctl { display: flex; align-items: center; gap: 14px; padding: 14px 4px 6px; }
@@ -215,7 +217,7 @@ h3 {
   .screen { border-radius: 14px; }
   .cap { position: static; min-height: 5.6em; padding: 10px 16px 14px; font-size: 15.5px; display: grid; place-items: center; }
   .cap span { background: none; padding: 0; }
-  .again { bottom: auto; top: 58%; }
+  .endbar { bottom: auto; top: 58%; }
   .chaps { padding: 0; gap: 3px; }
   .chaps li { flex: 1 1 0; }
   .chap { font-size: 11.5px; text-align: center; }
@@ -347,11 +349,28 @@ h3 {
     <iframe class="sync__frame" id="syncFrame" title="GPMC Sync dashboard"></iframe>
     <p class="small sync__note">This is GPMC on your own computer, shown here. Your photos and Google sign-in stay on your computer; this website never sees them.</p>
   </section>
+  <div class="wrap head" id="start">
+    <h1><span>Every photo you take, </span><span>in Google Photos </span><span>at original quality.</span></h1>
+    <div>
+      <p class="kicker">Get started</p>
+      <p>Install the GPMC companion on your computer. Your phone sends it new photos, and it uploads them to your Google Photos account. No GPMC service sits in the middle.</p>
+      <div class="acts">
+        <a class="btn btn--solid" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe">Download for Windows</a>
+        <a class="btn btn--line" href="https://github.com/robocrax/gpmc-daemon#quick-start">Mac or Linux</a>
+      </div>
+      <p class="small">Windows 10 or 11, no admin prompt, Syncthing included. <button class="linkish" id="findSync" type="button">Already installed? Open GPMC Sync</button></p>
+      <p class="small sync-miss" id="syncMiss" hidden>GPMC isn't running on this computer. Start it from the Start menu, then try again.</p>
+    </div>
+  </div>
+
   <section class="wrap film" id="film" aria-label="Explainer film">
     <div class="screen">
       <svg id="stage" class="stage" viewBox="0 0 1600 900" role="img" aria-label="Animated explainer: photos travel from a phone to your own computer, then to Google Photos. The same steps are written out below the player."></svg>
       <p class="cap" aria-hidden="true"><span id="cap"></span></p>
-      <button class="btn btn--solid again" id="again" type="button" hidden>Play the explainer</button>
+      <div class="endbar">
+        <a class="btn btn--solid endcta" id="endcta" href="#start" hidden>Get started</a>
+        <button class="btn btn--solid again" id="again" type="button" hidden>Play the explainer</button>
+      </div>
     </div>
     <div class="ctl">
       <button class="pp" id="pp" type="button" aria-label="Play"></button>
@@ -371,23 +390,11 @@ h3 {
         <li>Once Google has a photo, your computer clears its copy. Nothing is deleted from your phone.</li>
         <li>GPMC works quietly in the background and checks for new photos every five minutes.</li>
         <li>Add the whole family. Each phone backs up to its own Google account.</li>
+        <li>Get started: install GPMC on your computer. It takes a minute.</li>
       </ol>
     </details>
   </section>
 
-  <div class="wrap head" id="start">
-    <h1><span>Every photo you take, </span><span>in Google Photos </span><span>at original quality.</span></h1>
-    <div>
-      <p class="kicker">Get started</p>
-      <p>Install the GPMC companion on your computer. Your phone sends it new photos, and it uploads them to your Google Photos account. No GPMC service sits in the middle.</p>
-      <div class="acts">
-        <a class="btn btn--solid" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe">Download for Windows</a>
-        <a class="btn btn--line" href="https://github.com/robocrax/gpmc-daemon#quick-start">Mac or Linux</a>
-      </div>
-      <p class="small">Windows 10 or 11, no admin prompt, Syncthing included. <button class="linkish" id="findSync" type="button">Already installed? Open GPMC Sync</button></p>
-      <p class="small sync-miss" id="syncMiss" hidden>GPMC isn't running on this computer. Start it from the Start menu, then try again.</p>
-    </div>
-  </div>
 </div>
 
   <section class="sec" id="setup">
@@ -1003,6 +1010,7 @@ h3 {
     [38.0, 43.5, "Once Google has a photo, your computer clears its copy. Nothing is deleted from your phone."],
     [44.0, 50.4, "GPMC works quietly in the background and checks for new photos every five minutes."],
     [51.1, 57.6, "Add the whole family. Each phone backs up to its own Google account."],
+    [58.0, 64.0, "Get started: install GPMC on your computer. It takes a minute."],
   ];
   const CHAPS = [[0, "Link"], [14.7, "Shoot"], [19.3, "Sync"], [26.8, "Upload"], [37.8, "Tidy"], [43.8, "Repeat"], [50.8, "Share"]];
 
@@ -1011,6 +1019,7 @@ h3 {
   const scrub = document.getElementById("scrub");
   const time = document.getElementById("time");
   const again = document.getElementById("again");
+  const endcta = document.getElementById("endcta");
   const chapList = document.getElementById("chaps");
   const ICON = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
@@ -1052,6 +1061,8 @@ h3 {
     const done = t >= D;
     again.hidden = playing || !(done || !started);
     again.textContent = done ? "Watch again" : "Play the explainer";
+    again.classList.toggle("is-secondary", done);
+    endcta.hidden = playing || !done;
   }
   function tick(now) {
     if (!playing) return;

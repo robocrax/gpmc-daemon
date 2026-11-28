@@ -64,7 +64,13 @@ downscaled. GPMC uses the same API the Android app does, so **you** back up
   ```
 
   From source, the companion uses [Syncthing](https://syncthing.net/downloads/)
-  if it's installed. The Mac version hasn't been tested yet.
+  if it's installed.
+- **Mac app (Apple silicon), in testing:** `bash mac/build.sh` on a Mac makes
+  `dist/GPMC.app` and `dist/GPMC-mac.dmg`, with Syncthing inside. GitHub Actions
+  builds the same DMG on each change (the **Mac companion** workflow) and adds it to
+  `v*` releases. It's ad-hoc signed, not notarised, so the first time macOS asks you
+  to allow it in **System Settings → Privacy & Security → Open Anyway**. It lives in
+  the menu bar; click its icon for the same options as the Windows tray.
 
 The companion puts an icon by the clock (menu bar on a Mac), opens the dashboard
 in your browser, and keeps backing up in the background. It listens on this

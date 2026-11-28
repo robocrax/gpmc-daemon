@@ -1,0 +1,48 @@
+name: Mac companion
+
+# Builds the GPMC companion for macOS (Apple silicon): GPMC-mac.dmg, Syncthing inside.
+#   - Runs on pushes to main that touch the companion or the Mac build, and by hand
+#     (Actions > Mac companion > Run workflow): the DMG is attached as a build artifact.
+#   - Push a v* tag to also add GPMC-mac.dmg to that GitHub release.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mac/**'
+      - 'companion/**'
+      - '.github/workflows/mac-app.yml'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build GPMC.app and GPMC-mac.dmg
+        run: bash mac/build.sh
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GPMC-mac
+          path: dist/GPMC-mac.dmg
+          if-no-files-found: error
+
+      - name: Add to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/GPMC-mac.dmg

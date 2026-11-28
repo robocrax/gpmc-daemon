@@ -133,6 +133,28 @@ class Host:
         self.proc: subprocess.Popen | None = None
         self.gui_port = 0
 
+    def stop_leftover(self, old_gui_port: int | None) -> None:
+        """A copy of *our* Syncthing left running by a crash (Macs have no job objects): stop it.
+
+        It's recognised by our own API key on the port we last used, so another
+        Syncthing is never touched.
+        """
+        cfg = self.home / "config.xml"
+        if not old_gui_port or not cfg.is_file():
+            return
+        try:
+            import httpx
+            key = ET.parse(cfg).getroot().findtext("gui/apikey")
+            base = f"http://127.0.0.1:{old_gui_port}"
+            r = httpx.get(f"{base}/rest/system/status", headers={"X-API-Key": key}, timeout=3)
+            if r.status_code == 200:
+                log.info("Stopping GPMC's own Syncthing left over from last time")
+                httpx.post(f"{base}/rest/system/shutdown", headers={"X-API-Key": key}, timeout=5)
+                import time
+                time.sleep(3)
+        except Exception:
+            pass
+
     def start(self, gui_port: int, sync_port: int, device_name: str, keep_alive=None) -> subprocess.Popen:
         configure(self.exe, self.home, gui_port, sync_port, device_name)
         self.gui_port = gui_port

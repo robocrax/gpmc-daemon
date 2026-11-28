@@ -139,6 +139,8 @@ def _running_url() -> str | None:
 def _configure() -> dict:
     """Choose ports and folders and hand them to the GPMC app through its env vars."""
     state = _load_state()
+    from companion.syncthing_host import Host
+    Host(None, ROOT / "syncthing", ROOT / "logs" / "syncthing.log").stop_leftover(state.get("st_port"))
     state["port"] = _pick_port(int(os.environ.get("PORT") or state.get("port") or 8580))
     state["st_port"] = _pick_port(int(state.get("st_port") or 8584))
     from companion import syncthing_host
@@ -174,7 +176,9 @@ def _syncthing_exe() -> Path | None:
         return None
     if os.environ.get("GPMC_SYNCTHING_EXE"):
         candidates.append(Path(os.environ["GPMC_SYNCTHING_EXE"]))
-    candidates += [EXE_DIR / "syncthing" / name, ROOT / "bin" / name]
+    candidates += [EXE_DIR / "syncthing" / name,
+                   EXE_DIR.parent / "Resources" / "syncthing" / name,  # inside GPMC.app on a Mac
+                   ROOT / "bin" / name]
     for p in candidates:
         if p.is_file():
             return p
@@ -294,6 +298,13 @@ def _icon_image():
     return img
 
 
+def _safe_notify(icon, msg: str) -> None:
+    try:
+        icon.notify(msg, APP)
+    except Exception:
+        log.info("notification: %s", msg)
+
+
 def _open_folder(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
     if IS_WIN:
@@ -302,9 +313,24 @@ def _open_folder(path: Path) -> None:
         subprocess.Popen(["open" if IS_MAC else "xdg-open", str(path)])
 
 
+def _pick_folder_mac(title: str, initial: str) -> str:
+    def q(text: str) -> str:
+        return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    script = f"POSIX path of (choose folder with prompt {q(title)}"
+    if initial and os.path.isdir(initial):
+        script += f" default location (POSIX file {q(initial)})"
+    script += ")"
+    r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""   # 1 = cancelled
+
+
 def pick_folder_dialog(title: str, initial: str) -> int:
     """`--pick-folder`: show the system folder picker and print {"path": ...} (empty if cancelled)."""
     path = ""
+    if IS_MAC:
+        path = _pick_folder_mac(title, initial)
+        sys.stdout.write(json.dumps({"path": os.path.normpath(path) if path else ""}) + "\n")
+        return 0
     try:
         import tkinter
         from tkinter import filedialog
@@ -554,12 +580,13 @@ def main(argv: list[str]) -> int:
         if not wait_ready():
             log.error("Web app did not answer on %s", url)
             if not QUIET:
-                icon.notify(f"GPMC couldn't start. The log is in {ROOT / 'logs'}.", APP)
+                _safe_notify(icon, f"GPMC couldn't start. The log is in {ROOT / 'logs'}.")
             return
         if "--background" not in argv or first_run:
             open_ui()
         if first_run and not QUIET:
-            icon.notify("GPMC is running. Right-click its icon by the clock for options.", APP)
+            _safe_notify(icon, "GPMC is running. Click its icon in the menu bar for options." if IS_MAC
+                         else "GPMC is running. Right-click its icon by the clock for options.")
 
     def housekeeping() -> None:
         stop_files = [QUIT_FLAG] + ([Path(os.environ["GPMC_STOP_FILE"])] if os.environ.get("GPMC_STOP_FILE") else [])
