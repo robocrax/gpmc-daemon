@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GPMC: original-quality Google Photos backup from your own computer</title>
 <meta name="description" content="GPMC runs on your own computer. Your phone sends it new photos and it uploads them to your Google Photos account at original quality. Your photos never pass through RoboCrax. Watch the one-minute explainer.">
-<link rel="canonical" href="https://robocrax.github.io/gpmc-daemon/">
+<link rel="canonical" href="https://googlephotos.robocrax.com/">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://robocrax.github.io/gpmc-daemon/">
+<meta property="og:url" content="https://googlephotos.robocrax.com/">
 <meta property="og:title" content="GPMC: original-quality Google Photos backup from your own computer">
 <meta property="og:description" content="Your phone sends new photos to your own computer. GPMC uploads them to Google Photos at original quality.">
-<meta property="og:image" content="https://robocrax.github.io/gpmc-daemon/og.png">
+<meta property="og:image" content="https://googlephotos.robocrax.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -406,7 +406,7 @@ h3 {
         <li>
           <div>
             <h3>Connect your Google account</h3>
-            <p>Open GPMC, choose Connect and sign in on Google's own page. GPMC sets up the upload credential from that sign-in.</p>
+            <p>Open GPMC, choose Connect, then Sign in with Google. A window opens on Google's own page; once you tap I agree, GPMC sets up the upload credential by itself.</p>
             <p class="note">GPMC keeps the upload credential on your computer. It never sees your Google password.</p>
           </div>
         </li>
@@ -424,7 +424,7 @@ h3 {
                 <dd>Any Syncthing app works, Syncthing-Fork included. Syncthing keeps <a href="https://docs.syncthing.net/users/contrib.html">a list of Android apps</a>.</dd>
               </div>
             </dl>
-            <p>When the shared folder appears on the phone, accept it, point it at your camera folder and set it to Send Only. New photos start arriving on their own.</p>
+            <p>When the shared folder appears on the phone, accept it, point it at your camera folder and set it to Send Only. Or share your camera folder from the phone: GPMC accepts it into that account's folder, or asks you on its dashboard which account and folder it should go to. New photos start arriving on their own.</p>
           </div>
         </li>
       </ol>
@@ -481,7 +481,15 @@ h3 {
         </details>
         <details>
           <summary>What can it run on?</summary>
-          <p>The companion runs on Windows 10 or 11 and on macOS. You use GPMC from your web browser.</p>
+          <p>Windows 10 or 11 has an installer. On a Mac or Linux, run the companion from source for now. You use GPMC from your web browser, and this page shows it as GPMC Sync once it's running.</p>
+        </details>
+        <details>
+          <summary>I already use Syncthing. Will GPMC get in its way?</summary>
+          <p>No. GPMC runs its own copy of Syncthing beside yours, with its own settings and ports, and never changes or stops yours. Pair your phones with GPMC's copy using the code in Device Sync.</p>
+        </details>
+        <details>
+          <summary>Where do my photos go on my computer?</summary>
+          <p>Each account gets its own folder inside GPMC's data folder, which OneDrive doesn't sync, so photos aren't uploaded twice. To pick another folder, right-click GPMC's icon by the clock and choose Photos location.</p>
         </details>
       </div>
     </div>
