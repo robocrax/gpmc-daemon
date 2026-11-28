@@ -230,6 +230,8 @@ h1, h2, h3, h4 {
   box-shadow: var(--shadow-glow);
 }
 .lane.is-disabled { opacity: .62; }
+/* A paused lane's opacity makes it a stacking context; keep an open menu above the next lane. */
+.lane:has(.menu__pop) { z-index: 10; }
 
 /* identity column */
 .lane__id { display: flex; gap: 13px; align-items: center; min-width: 0; }
@@ -448,6 +450,12 @@ h1, h2, h3, h4 {
 .muted { color: var(--muted); }
 .success-check { width: 56px; height: 56px; color: var(--ok); margin: 0 auto 8px; }
 
+/* ---------- account folder ---------- */
+.path-row { display: flex; gap: 8px; align-items: center; }
+.path-row .input { flex: 1; min-width: 0; }
+.path-warn { display: flex; gap: 10px; align-items: flex-start; background: var(--accent-soft); border-radius: var(--r-ctl); padding: 10px 12px; font-size: 12.5px; line-height: 1.45; margin-top: 10px; color: var(--text); }
+.path-warn svg { width: 16px; height: 16px; color: var(--accent); flex: none; margin-top: 1px; }
+
 /* reveal on first load — one quiet moment, not per-section */
 .lane { animation: rise .45s cubic-bezier(.2,.7,.3,1) backwards; }
 .lane:nth-child(2) { animation-delay: .05s; }
@@ -473,6 +481,7 @@ h1, h2, h3, h4 {
   .modal { max-width: none; max-height: 94vh; border-radius: 18px 18px 0 0; animation: sheetup .24s cubic-bezier(.2,.8,.3,1); }
   @keyframes sheetup { from { transform: translateY(100%); } }
   .toaster { left: 14px; right: 14px; bottom: 14px; max-width: none; }
+  .path-row { flex-wrap: wrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {

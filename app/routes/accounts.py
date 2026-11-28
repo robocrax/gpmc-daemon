@@ -4,12 +4,15 @@ from __future__ import annotations
 import os
 import re
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
-from .. import config, db, runtime, scheduler, security, google_auth
+from .. import config, db, paths, runtime, scheduler, security, google_auth, syncthing
 from ..google_auth import AuthError
-from ..gpmc_runner import scan_media
+from ..gpmc_runner import is_busy, scan_media
 from ..models import AccountUpdate, ConnectRaw, ConnectToken
+from ..syncthing import SyncthingError
+from .media import media_item
 
 router = APIRouter(prefix="/api")
 
@@ -20,11 +23,19 @@ def _slug(text: str) -> str:
 
 
 def _unique_folder(base: str) -> str:
-    existing = {a["folder"] for a in db.list_accounts()}
-    if base not in existing:
+    """A folder name no other account uses, whose default path no custom folder covers."""
+    accounts = db.list_accounts()
+    taken = {a["folder"] for a in accounts}
+    custom = [paths.account_path(a) for a in accounts if paths.is_custom(a)]
+
+    def free(name: str) -> bool:
+        where = os.path.join(str(config.SYNC_DIR), name)
+        return name not in taken and not any(paths.overlaps(where, c) for c in custom)
+
+    if free(base):
         return base
     i = 2
-    while f"{base}-{i}" in existing:
+    while not free(f"{base}-{i}"):
         i += 1
     return f"{base}-{i}"
 
@@ -37,14 +48,17 @@ def _persist(res: dict, label: str) -> dict:
         if label:
             db.update_account(existing["id"], {"label": label})
         action, aid, folder = "updated", existing["id"], existing["folder"]
+        path = paths.account_path(existing)
     else:
         folder = _unique_folder(_slug(email.split("@")[0]))
-        os.makedirs(os.path.join(config.SYNC_DIR, folder), exist_ok=True)
+        path = os.path.join(str(config.SYNC_DIR), folder)
+        os.makedirs(path, exist_ok=True)
         aid = db.create_account(email, folder, res["auth_data"], res["android_id"], label)
         action = "created"
     db.set_setting("setup_done", "true")
     db.add_history(aid, f"Account {action}: {email}", "success")
-    return {"status": "ok", "action": action, "account_id": aid, "email": email, "folder": folder}
+    return {"status": "ok", "action": action, "account_id": aid, "email": email,
+            "folder": folder, "path": path}
 
 
 @router.post("/connect/token")
@@ -67,28 +81,58 @@ def connect_raw(payload: ConnectRaw, auth=Depends(security.require)):
 
 def _preview(folder_abs: str, recursive: bool, limit: int = 8) -> list[dict]:
     files, _ = scan_media(folder_abs, recursive)
-    out = []
-    for f in files[:limit]:
-        rel = os.path.relpath(f, config.SYNC_DIR).replace("\\", "/")
-        ext = os.path.splitext(f)[1].lower()
-        out.append({
-            "path": rel,
-            "name": os.path.basename(f),
-            "is_video": ext in config.VIDEO_EXTS,
-            "ext": ext.lstrip(".").upper(),
-        })
-    return out
+    return [media_item(folder_abs, f) for f in files[:limit]]
 
 
 def _account_view(acc: dict) -> dict:
     aid = acc["id"]
-    folder_abs = os.path.join(config.SYNC_DIR, acc["folder"])
+    folder_abs = paths.account_path(acc)
     snap = runtime.snapshot(aid)
     view = {k: acc[k] for k in acc if k != "auth_data"}
     view["auth_data"] = "connected"
+    view["path"] = folder_abs
+    view["default_path"] = paths.default_path(acc)
+    view["custom_path"] = paths.is_custom(acc)
     view["runtime"] = snap
     view["preview"] = _preview(folder_abs, bool(acc.get("recursive", 1)))
     return view
+
+
+def _change_path(acc: dict, raw: str, delete_after: bool) -> dict | None:
+    """Move an account to a new folder and point its Syncthing share there too.
+
+    Files already waiting in the old folder stay put; the caller is told how many.
+    Returns None when the folder didn't change.
+    """
+    current = paths.account_path(acc)
+    others = [a for a in db.list_accounts() if a["id"] != acc["id"]]
+    try:
+        new = paths.validate(raw, acc, others, must_write=delete_after)
+    except paths.PathError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if paths.same(new, current):
+        return None
+    if is_busy(acc["id"]):
+        raise HTTPException(status_code=409, detail="A backup is running for this account. "
+                                                    "Change the folder when it finishes.")
+
+    left_behind = len(scan_media(current, bool(acc.get("recursive", 1)))[0])
+    warning, share_moved = "", False
+    if syncthing.installed():
+        if not syncthing.available():
+            warning = ("Syncthing isn't running, so its share still points at the old folder. "
+                       "Open Device Sync and link the phone again once Syncthing is back.")
+        else:
+            try:
+                share_moved = syncthing.set_folder_path(syncthing.folder_id_for(acc["folder"]), new)
+            except (httpx.HTTPError, SyncthingError) as exc:
+                raise HTTPException(status_code=502, detail="Syncthing wouldn't move the share, so "
+                                                            f"nothing was changed: {exc}")
+
+    db.set_path(acc["id"], "" if paths.same(new, paths.default_path(acc)) else new)
+    db.add_history(acc["id"], f"Folder changed to {new}", "info")
+    return {"path": new, "left_behind": left_behind, "old_path": current,
+            "share_moved": share_moved, "warning": warning}
 
 
 @router.get("/accounts")
@@ -109,8 +153,11 @@ def update_account(account_id: int, payload: AccountUpdate, auth=Depends(securit
     acc = db.get_account(account_id)
     if not acc:
         raise HTTPException(status_code=404, detail="Account not found")
-    db.update_account(account_id, payload.model_dump())
-    return {"status": "ok"}
+    moved = None
+    if payload.path is not None:
+        moved = _change_path(acc, payload.path, payload.delete_after)
+    db.update_account(account_id, payload.model_dump(exclude={"path"}))
+    return {"status": "ok", "path_change": moved}
 
 
 @router.post("/accounts/{account_id}/pause")
@@ -159,9 +206,10 @@ def delete_account(account_id: int, delete_folder: bool = False, auth=Depends(se
     acc = db.get_account(account_id)
     if not acc:
         raise HTTPException(status_code=404, detail="Account not found")
-    if delete_folder:
+    # Only GPMC's own default folder is ever deleted; a folder the user picked is theirs.
+    if delete_folder and not paths.is_custom(acc):
         import shutil
-        shutil.rmtree(os.path.join(config.SYNC_DIR, acc["folder"]), ignore_errors=True)
+        shutil.rmtree(paths.default_path(acc), ignore_errors=True)
     db.delete_account(account_id)
     runtime.forget(account_id)
     return {"status": "ok"}

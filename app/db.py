@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     email                    TEXT    NOT NULL,
     label                    TEXT    DEFAULT '',
     folder                   TEXT    UNIQUE NOT NULL,
+    path                     TEXT    DEFAULT '',
     auth_data                TEXT    NOT NULL,
     android_id               TEXT    DEFAULT '',
     album_mode               TEXT    DEFAULT 'auto',
@@ -58,6 +59,11 @@ DEFAULT_SETTINGS = {
     "ui_password_hash": "",
 }
 
+# Columns added after the first release; init() adds them to older databases.
+MIGRATIONS = {
+    "accounts": {"path": "TEXT DEFAULT ''"},
+}
+
 
 def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(config.DB_PATH, timeout=30, check_same_thread=False)
@@ -72,6 +78,11 @@ def init() -> None:
         conn = connect()
         try:
             conn.executescript(SCHEMA)
+            for table, columns in MIGRATIONS.items():
+                have = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+                for col, decl in columns.items():
+                    if col not in have:
+                        conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
             for key, value in DEFAULT_SETTINGS.items():
                 conn.execute(
                     "INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (key, value)
@@ -189,6 +200,20 @@ def update_account(account_id: int, values: dict) -> None:
             conn.execute(
                 f"UPDATE accounts SET {assignments}, updated_at=datetime('now') WHERE id=?",
                 params,
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def set_path(account_id: int, path: str) -> None:
+    """Store a custom folder for an account ("" = the default under GPMC_SYNC_DIR)."""
+    with _LOCK:
+        conn = connect()
+        try:
+            conn.execute(
+                "UPDATE accounts SET path=?, updated_at=datetime('now') WHERE id=?",
+                (path, account_id),
             )
             conn.commit()
         finally:

@@ -30,6 +30,7 @@ downscaled. GPMC uses the same API the Android app does, so **you** back up
 
 - **One-click-ish login** — sign in to Google once, paste a single cookie value, and GPMC builds the upload credential for you. No `adb`, no mitmproxy, no rooted phone. Scan a QR to do the sign-in from your phone.
 - **Multiple accounts** — back up the whole family; each account is an independent lane with its own folder and schedule.
+- **Your folders** — point each account at any folder on the server (a NAS mount, `D:\Phone photos`); its Syncthing share moves with it.
 - **Live dashboard** — real photo thumbnails of what's queued, per-file upload progress, countdown to the next run.
 - **Runs anywhere** — Docker, a bare-metal systemd service, or a one-command Proxmox LXC. Headless and always-on.
 - **Phone camera auto-upload** — pairs with Syncthing so new photos flow in by themselves.
@@ -150,6 +151,8 @@ folder on their own, and GPMC uploads them.
    - **Folder type: "Receive Only".**
 
 That's it. New photos sync to the server and GPMC uploads them on the next cycle.
+(**Device Sync** in the GPMC UI does steps 3–5 for you: link the phone to an
+account there and GPMC creates the share at the account's folder.)
 
 > **About "delete after upload":** GPMC can delete each file from the server once
 > it's safely in Google Photos (on by default) to keep the server lean. Because
@@ -161,10 +164,32 @@ That's it. New photos sync to the server and GPMC uploads them on the next cycle
 
 ---
 
+## Choosing each account's folder
+
+Every account starts with its own folder under `GPMC_SYNC_DIR` (for example
+`/var/lib/gpmc-daemon/sync/mum`). To keep its photos somewhere else, open the
+account's menu → **Settings** and change **Folder** to a full path on the server:
+a NAS mount such as `/mnt/photos/mum`, or `D:\Phone photos` on Windows.
+
+- GPMC creates the folder if it's missing and checks it can write there.
+- The Syncthing share GPMC manages for that account (Device Sync) is moved to the
+  new folder too, so the phone carries on sending to the right place.
+- Whatever is already in the new folder gets backed up, and deleted from it
+  afterwards if **Delete after upload** is on. Files still waiting in the old
+  folder stay there; move them across if you want them backed up.
+- A folder can't be a whole drive, your home folder, GPMC's own data folder, or
+  overlap another account's folder. **Use default** puts it back.
+- Removing an account never deletes a folder you picked.
+- **Docker:** the path is inside the container, so mount the host folder first
+  (for example `- /mnt/photos/mum:/photos/mum` in `docker-compose.yml`, then use
+  `/photos/mum`).
+
+---
+
 ## Configuration
 
-Per-account options (albums, quality, threads, delete-after, pause, heartbeat)
-live in the UI. Global options (backup interval, theme, UI password, webhook)
+Per-account options (folder, albums, quality, threads, delete-after, pause,
+heartbeat) live in the UI. Global options (backup interval, theme, UI password, webhook)
 are in **Settings**. Everything can be seeded from environment variables:
 
 | Variable | Default | Description |
@@ -176,7 +201,7 @@ are in **Settings**. Everything can be seeded from environment variables:
 | `ALLOW_REVEAL_AUTH` | `false` | Allow copying an account's raw `auth_data` from the UI |
 | `GPMC_PROXY` | *(unset)* | Outbound proxy `http://user:pass@host:port` |
 | `GPMC_CONFIG_DIR` | `/config` | Database, credentials, caches |
-| `GPMC_SYNC_DIR` | `/sync` | Media root — one subfolder per account |
+| `GPMC_SYNC_DIR` | `/sync` | Default media root: one subfolder per account (each account's folder can be changed in the UI) |
 | `GPMC_HOME` | `<config>/gpmc_home` | gpmc's dedup cache (keep persistent) |
 
 ---

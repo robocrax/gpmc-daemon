@@ -1,11 +1,10 @@
 """Background daemon: watches folders and runs upload cycles on a schedule."""
 from __future__ import annotations
 
-import os
 import threading
 import time
 
-from . import config, db, runtime
+from . import config, db, paths, runtime
 from .gpmc_runner import is_busy, run_cycle, scan_media
 
 _started = False
@@ -34,7 +33,7 @@ def _watch_loop() -> None:
                 aid = acc["id"]
                 if is_busy(aid):
                     continue
-                folder = os.path.join(config.SYNC_DIR, acc["folder"])
+                folder = paths.account_path(acc)
                 files, excluded = scan_media(folder, bool(acc.get("recursive", 1)))
                 runtime.update(aid, queue_count=len(files), excluded=excluded)
                 st = runtime.rt(aid)["status"]

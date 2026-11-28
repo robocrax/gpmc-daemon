@@ -8,7 +8,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from .. import config, db, security, syncthing
+from .. import config, db, paths, security, syncthing
 from ..syncthing import SyncthingError
 from .media import _lan_ips
 
@@ -98,7 +98,7 @@ def link(payload: LinkDevice, auth=Depends(security.require)):
         if dev_id not in existing:
             syncthing.add_device(dev_id, payload.name.strip())
         fid = syncthing.folder_id_for(acc["folder"])
-        path = os.path.join(config.SYNC_DIR, acc["folder"])
+        path = paths.account_path(acc)
         os.makedirs(path, exist_ok=True)
         syncthing.ensure_folder(fid, acc["email"], path, [dev_id])
         # keep it one-phone-to-one-account: drop it from other GPMC folders

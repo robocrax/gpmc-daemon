@@ -21,7 +21,8 @@ class AccountSettings(BaseModel):
 
 
 class AccountUpdate(AccountSettings):
-    pass
+    # New folder for this account's photos; None = leave it, "" = back to the default.
+    path: Optional[str] = None
 
 
 class ConnectToken(BaseModel):

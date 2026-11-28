@@ -270,7 +270,7 @@ function updateLane(refs, acc) {
       const max = 7;
       let html = preview.slice(0, max).map((p) => p.is_video
         ? `<div class="thumb thumb--video" title="${esc(p.name)}">${I.play}<span class="thumb__ext">${esc(p.ext)}</span></div>`
-        : `<div class="thumb" title="${esc(p.name)}" style="background-image:url('/api/media/thumb?path=${encodeURIComponent(p.path)}')"></div>`
+        : `<div class="thumb" title="${esc(p.name)}" style="background-image:url('/api/media/thumb?account=${acc.id}&path=${encodeURIComponent(p.path)}')"></div>`
       ).join("");
       const extra = (rt.queue_count || preview.length) - Math.min(preview.length, max);
       if (extra > 0) html += `<div class="thumb thumb--more">+${extra}</div>`;
@@ -453,7 +453,7 @@ function showConnected(r) {
     <div class="modal__body" style="text-align:center;padding:36px 28px">
       <svg class="success-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity=".25"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>
       <h3 style="font-size:20px;margin-bottom:6px">${r.action === "updated" ? "Account reconnected" : "You're connected"}</h3>
-      <p class="muted" style="margin:0 auto;max-width:36ch">${esc(r.email)} is ready. Drop photos into its folder (<span class="inline-code">${esc(r.folder)}</span>) or point Syncthing at it, and GPMC takes care of the rest.</p>
+      <p class="muted" style="margin:0 auto;max-width:36ch">${esc(r.email)} is ready. Drop photos into its folder (<span class="inline-code">${esc(r.path || r.folder)}</span>) or point Syncthing at it, and GPMC takes care of the rest.</p>
     </div>
     <div class="modal__foot" style="justify-content:center">
       <button class="btn btn--ghost" onclick="closeModal()">Done</button>
@@ -595,6 +595,14 @@ function settingsForm(s) {
   const opt = (v, cur, label) => `<option value="${v}" ${v === cur ? "selected" : ""}>${label}</option>`;
   return `
     <div class="field"><label>Label</label><input class="input" id="f_label" value="${esc(s.label || "")}" placeholder="${esc(s.email)}" /></div>
+    <div class="field"><label for="f_path">Folder</label>
+      <div class="path-row">
+        <input class="input input--mono" id="f_path" value="${esc(s.path)}" spellcheck="false" autocomplete="off" />
+        <button type="button" class="btn btn--sm btn--ghost ${s.custom_path ? "" : "hidden"}" id="f_path_default" title="${esc(s.default_path)}">Use default</button>
+      </div>
+      <div class="hint">GPMC backs up the photos and videos in this folder. Phones linked in Device Sync send here, and follow if you change it.</div>
+      <div class="path-warn hidden" id="f_path_warn"></div>
+    </div>
     <div class="grid-2">
       <div class="field"><label>Album</label><select class="select" id="f_album_mode">
         ${opt("auto", s.album_mode, "Auto — one album per subfolder")}
@@ -628,8 +636,30 @@ function settingsForm(s) {
 function wireSettingsForm(root, s) {
   const mode = $("#f_album_mode", root);
   mode.addEventListener("change", () => { $("#customAlbumWrap", root).style.display = mode.value === "custom" ? "" : "none"; });
+
+  const pathIn = $("#f_path", root), pathWarn = $("#f_path_warn", root), pathDefault = $("#f_path_default", root);
+  const delAfter = $("#f_delete", root);
+  const pathChanged = () => pathIn.value.trim() !== s.path;
+  const showPathWarn = () => {
+    pathDefault.classList.toggle("hidden", pathIn.value.trim() === s.default_path);
+    let msg = "";
+    if (pathChanged()) {
+      msg = delAfter.checked
+        ? "Photos and videos already in the new folder will be uploaded, then deleted from it (Delete after upload is on)."
+        : "Photos and videos already in the new folder will be uploaded.";
+      const q = s.runtime.queue_count || 0;
+      if (q) msg += ` The ${q} file${q > 1 ? "s" : ""} waiting in the current folder will stay there, so move ${q > 1 ? "them" : "it"} across if you still want ${q > 1 ? "them" : "it"} backed up.`;
+    }
+    pathWarn.innerHTML = msg ? `${I.info}<div>${esc(msg)}</div>` : "";
+    pathWarn.classList.toggle("hidden", !msg);
+  };
+  pathIn.addEventListener("input", showPathWarn);
+  delAfter.addEventListener("change", showPathWarn);
+  pathDefault.addEventListener("click", () => { pathIn.value = s.default_path; showPathWarn(); pathIn.focus(); });
+
   $("#saveAcc", root).addEventListener("click", async () => {
     const payload = {
+      path: pathChanged() ? pathIn.value.trim() : null,
       label: $("#f_label", root).value.trim(),
       album_mode: mode.value,
       album_name: $("#f_album_name", root)?.value.trim() || "",
@@ -643,13 +673,19 @@ function wireSettingsForm(root, s) {
       skip_existing_filenames: s.skip_existing_filenames,
       heartbeat_url: $("#f_heartbeat", root).value.trim(),
     };
-    try { await api(`/api/accounts/${s.id}`, { method: "PUT", body: payload }); toast("Settings saved", "ok"); closeModal(); refresh(); }
+    try {
+      const r = await api(`/api/accounts/${s.id}`, { method: "PUT", body: payload });
+      const moved = r.path_change;
+      toast(moved ? (moved.share_moved ? "Saved. The folder changed and the phone share moved with it." : "Saved. The folder changed.") : "Settings saved", "ok");
+      if (moved && moved.warning) toast(moved.warning, "err");
+      closeModal(); refresh();
+    }
     catch (e) { toast(e.message, "err"); }
   });
 }
 
 function uploadPane(s) {
-  return `<p class="muted" style="margin-top:0">Add photos or videos straight into <span class="inline-code">${esc(s.folder)}</span>. They'll upload on the next cycle (or hit Back up now).</p>
+  return `<p class="muted" style="margin-top:0">Add photos or videos straight into <span class="inline-code">${esc(s.path)}</span>. They'll upload on the next cycle (or hit Back up now).</p>
     <label class="drop" id="drop">${I.upload}<div>Drop files here, or click to choose</div><input type="file" id="fileInput" multiple accept="image/*,video/*" hidden /></label>
     <div id="upStatus" class="muted" style="margin-top:12px;font-size:13px"></div>
     <div class="modal__foot" style="padding:16px 0 0;border:none"><button class="btn btn--ghost" onclick="closeModal()">Close</button></div>`;
@@ -686,13 +722,15 @@ function confirmDelete(acc) {
     ${modalHead("Remove account", "")}
     <div class="modal__body">
       <p>Remove <b>${esc(acc.email)}</b> from GPMC? This deletes the stored sign-in key. Your photos already in Google Photos are untouched.</p>
-      <div class="toggle" style="margin-top:8px"><div class="toggle__text"><b>Also delete its local folder</b><span>Removes queued files not yet uploaded</span></div>
-        <label class="switch"><input type="checkbox" id="delFolder"/><span class="switch__track"></span></label></div>
+      ${acc.custom_path
+        ? `<p class="muted" style="font-size:13px;margin-bottom:0">Its folder, <span class="inline-code">${esc(acc.path)}</span>, is one you picked, so GPMC leaves it and its files alone.</p>`
+        : `<div class="toggle" style="margin-top:8px"><div class="toggle__text"><b>Also delete its local folder</b><span>Removes queued files not yet uploaded</span></div>
+        <label class="switch"><input type="checkbox" id="delFolder"/><span class="switch__track"></span></label></div>`}
     </div>
     <div class="modal__foot"><button class="btn btn--ghost" onclick="closeModal()">Cancel</button><button class="btn btn--danger" id="doDelete">Remove account</button></div>
   </div>`);
   $("#doDelete", inner).addEventListener("click", async () => {
-    try { await api(`/api/accounts/${acc.id}?delete_folder=${$("#delFolder", inner).checked}`, { method: "DELETE" }); toast("Account removed", "ok"); closeModal(); refresh(); }
+    try { await api(`/api/accounts/${acc.id}?delete_folder=${!!$("#delFolder", inner)?.checked}`, { method: "DELETE" }); toast("Account removed", "ok"); closeModal(); refresh(); }
     catch (e) { toast(e.message, "err"); }
   });
   openModal(inner);

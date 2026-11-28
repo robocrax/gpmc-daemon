@@ -8,7 +8,7 @@ from datetime import datetime
 
 import httpx
 
-from . import config, db, runtime
+from . import config, db, paths, runtime
 
 _RUNNING: set[int] = set()
 _RUNNING_LOCK = threading.Lock()
@@ -98,7 +98,7 @@ def _run_cycle_inner(account_id: int) -> None:
         runtime.update(account_id, status="paused")
         return
 
-    folder = os.path.join(config.SYNC_DIR, acc["folder"])
+    folder = paths.account_path(acc)
     os.makedirs(folder, exist_ok=True)
     recursive = bool(acc.get("recursive", 1))
 

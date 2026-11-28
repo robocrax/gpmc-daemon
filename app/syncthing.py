@@ -43,6 +43,10 @@ def _client() -> httpx.Client:
                         headers={"X-API-Key": api_key}, timeout=15)
 
 
+def installed() -> bool:
+    return os.path.isfile(config.SYNCTHING_CONFIG)
+
+
 def available() -> bool:
     try:
         with _client() as c:
@@ -104,12 +108,44 @@ def remove_device(device_id: str) -> None:
         c.delete(f"/rest/config/devices/{device_id}")
 
 
+def _same_path(a: str, b: str) -> bool:
+    return os.path.normcase(os.path.normpath(a or "")) == os.path.normcase(os.path.normpath(b or ""))
+
+
+def _ensure_marker(path: str) -> None:
+    """Create the folder and Syncthing's .stfolder marker so a moved share starts cleanly."""
+    os.makedirs(os.path.join(path, ".stfolder"), exist_ok=True)
+
+
+def set_folder_path(folder_id: str, path: str) -> bool:
+    """Point an existing share at a new folder. Returns False if there's no such share."""
+    with _client() as c:
+        r = c.get(f"/rest/config/folders/{folder_id}")
+        if r.status_code == 404:
+            return False
+        r.raise_for_status()
+        folder = r.json()
+        if _same_path(folder.get("path", ""), path):
+            return True
+        _ensure_marker(path)
+        folder["path"] = path
+        c.put(f"/rest/config/folders/{folder_id}", json=folder).raise_for_status()
+        return True
+
+
 def ensure_folder(folder_id: str, label: str, path: str, device_ids: list[str]) -> None:
-    """Create the folder (receive-only) if missing, or add devices to it. Additive."""
+    """Create the folder (receive-only) if missing, or add devices to it. Additive.
+
+    An existing share is also pointed at ``path`` if it has drifted (e.g. the
+    account's folder changed while Syncthing was down).
+    """
     with _client() as c:
         r = c.get(f"/rest/config/folders/{folder_id}")
         if r.status_code == 200:
             folder = r.json()
+            if not _same_path(folder.get("path", ""), path):
+                _ensure_marker(path)
+                folder["path"] = path
             existing = {d["deviceID"] for d in folder.get("devices", [])}
             for d in device_ids:
                 if d not in existing:
