@@ -120,7 +120,6 @@ h3 {
 @media (min-width: 1021px) { .head h1 span { display: block; white-space: nowrap; } }
 @media (max-width: 1020px) { .head { grid-template-columns: 1fr; align-items: start; } }
 
-.head .kicker { margin: 0 0 8px; font-size: .9rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); }
 .head .small { margin: 14px 0 0; font-size: .95rem; color: var(--dim); }
 .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--amber); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -130,6 +129,8 @@ h3 {
 .sync__bar b { font-size: 1.2rem; }
 .sync__dot { width: 10px; height: 10px; border-radius: 50%; background: #4cc38a; box-shadow: 0 0 0 4px rgba(76,195,138,.18); }
 .sync__meta { color: var(--dim); flex: 1; min-width: 12em; }
+.sync__link { background: none; border: 0; padding: 6px 4px; font: inherit; font-size: .95rem; font-weight: 550; color: var(--dim); cursor: pointer; text-decoration: underline; text-decoration-color: var(--edge-2); text-underline-offset: 4px; }
+.sync__link:hover { color: var(--light); text-decoration-color: var(--amber); }
 .sync__frame { display: block; width: 100%; height: min(82vh, 920px); border: 1px solid var(--edge); border-radius: 14px; background: var(--stage); }
 .sync__note { margin: 12px 0 0; font-size: .9rem; color: var(--dim); }
 
@@ -287,7 +288,7 @@ h3 {
 
 .shot { margin: clamp(28px, 4vw, 48px) 0 0; }
 .shot .pan { overflow-x: auto; border-radius: 16px; border: 1px solid var(--edge); background: var(--stage); }
-.shot img { width: 100%; min-width: 760px; height: auto; aspect-ratio: 1280 / 330; object-fit: cover; object-position: top; }
+.shot img { display: block; width: 100%; min-width: 760px; height: auto; aspect-ratio: 1280 / 560; }
 .shot figcaption { margin-top: 10px; font-size: 14.5px; color: var(--muted); }
 
 .facts { margin: clamp(28px, 4vw, 48px) 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 5vw, 72px); }
@@ -342,9 +343,9 @@ h3 {
     <div class="sync__bar">
       <span class="sync__dot" aria-hidden="true"></span>
       <b>GPMC Sync</b>
-      <span class="sync__meta" id="syncMeta">running on this computer</span>
-      <a class="btn btn--line sync__open" id="syncOpen" href="#" target="_blank" rel="noopener">Open in its own window</a>
-      <button class="btn btn--line" id="syncHide" type="button">Show the explainer</button>
+      <span class="sync__meta" id="syncMeta">Running on this computer</span>
+      <a class="sync__link" id="syncOpen" href="#" target="_blank" rel="noopener">Open in its own window</a>
+      <button class="sync__link" id="syncHide" type="button">Show the explainer</button>
     </div>
     <iframe class="sync__frame" id="syncFrame" title="GPMC Sync dashboard"></iframe>
     <p class="small sync__note">This is GPMC on your own computer, shown here. Your photos and Google sign-in stay on your computer; this website never sees them.</p>
@@ -352,7 +353,6 @@ h3 {
   <div class="wrap head" id="start">
     <h1><span>Every photo you take, </span><span>in Google Photos </span><span>at original quality.</span></h1>
     <div>
-      <p class="kicker">Get started</p>
       <p>Install the GPMC companion on your computer. Your phone sends it new photos, and it uploads them to your Google Photos account. No GPMC service sits in the middle.</p>
       <div class="acts">
         <a class="btn btn--solid" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe">Download for Windows</a>
@@ -442,10 +442,10 @@ h3 {
   <section class="sec" id="dashboard">
     <div class="wrap">
       <h2>See what is queued and what has gone up.</h2>
-      <p class="intro">The dashboard shows each account with thumbnails of the photos waiting, progress file by file, and a countdown to the next run.</p>
+      <p class="intro">GPMC Sync shows each account with the photos waiting to go up, progress file by file, and when the next backup runs.</p>
       <figure class="shot">
-        <div class="pan" tabindex="0" role="group" aria-label="Dashboard screenshot"><img src="dashboard.png" width="1280" height="860" alt="GPMC dashboard: one account, ten photos queued, five of ten uploaded, with a progress bar." loading="lazy"></div>
-        <figcaption>The GPMC dashboard part-way through a backup.</figcaption>
+        <div class="pan" tabindex="0" role="group" aria-label="Dashboard screenshot"><img src="dashboard.png" width="1280" height="560" alt="GPMC Sync: three accounts. Mum's phone has 12 photos waiting and Dad's iPhone has 4, each shown as a strip of thumbnails; Sam's account is up to date." loading="lazy"></div>
+        <figcaption>GPMC Sync with three family accounts, two of them with photos waiting for the next backup.</figcaption>
       </figure>
       <dl class="facts">
         <div><dt>Original quality or storage saver</dt><dd>Choose for each account. Original uploads the file exactly as your phone saved it.</dd></div>
@@ -1176,7 +1176,7 @@ h3 {
 
   function show(found) {
     const url = `http://127.0.0.1:${found.port}/`;
-    $("syncMeta").textContent = `running on this computer · version ${found.version}`;
+    $("syncMeta").textContent = `Running on this computer, version ${found.version}`;
     $("syncOpen").href = url;
     if (frame.getAttribute("src") !== url) frame.src = url;
     sync.hidden = false;

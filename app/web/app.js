@@ -1,4 +1,4 @@
-/* GPMC Daemon — single-page UI (vanilla, no build step) */
+/* GPMC Sync: the companion's dashboard (vanilla JS, no build step) */
 "use strict";
 
 /* ---------------- icons ---------------- */
@@ -13,7 +13,7 @@ const I = {
   sync: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 0 1-9 9c-2.5 0-4.8-1-6.4-2.7M3 12a9 9 0 0 1 9-9c2.5 0 4.8 1 6.4 2.7"/><path d="M3 20v-4h4M21 4v4h-4"/></svg>`,
   pause: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`,
   resume: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`,
-  gear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H1a2 2 0 0 1 0-4h.1A1.6 1.6 0 0 0 2.6 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H7a1.6 1.6 0 0 0 1-1.5V1a2 2 0 0 1 4 0v.1A1.6 1.6 0 0 0 17 2.6a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V7a1.6 1.6 0 0 0 1.5 1H23a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>`,
+  gear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.16 4.32 L10.56 1.90 L13.44 1.90 L13.84 4.32 L16.13 5.26 L18.12 3.84 L20.16 5.88 L18.74 7.87 L19.68 10.16 L22.10 10.56 L22.10 13.44 L19.68 13.84 L18.74 16.13 L20.16 18.12 L18.12 20.16 L16.13 18.74 L13.84 19.68 L13.44 22.10 L10.56 22.10 L10.16 19.68 L7.87 18.74 L5.88 20.16 L3.84 18.12 L5.26 16.13 L4.32 13.84 L1.90 13.44 L1.90 10.56 L4.32 10.16 L5.26 7.87 L3.84 5.88 L5.88 3.84 L7.87 5.26Z"/><circle cx="12" cy="12" r="3.3"/></svg>`,
   kebab: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`,
   trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7"/></svg>`,
   logs: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>`,
@@ -77,6 +77,7 @@ const state = { session: null, authed: false, accounts: [], network: null, lanes
 
 /* ---------------- boot ---------------- */
 async function boot() {
+  try { if (window.self !== window.top) document.documentElement.classList.add("is-framed"); } catch { document.documentElement.classList.add("is-framed"); }
   applyTheme(localStorage.getItem("gpmc_theme") || "dark");
   try {
     state.session = await api("/api/session");
@@ -126,12 +127,12 @@ async function enterDashboard() {
   app().innerHTML = `
     <div class="shell">
       <header class="topbar"><div class="wrap topbar__inner">
-        <a class="brand">${I.iris}<div class="brand__text"><span class="brand__name">GPMC</span><span class="brand__sub">full-quality photo backup</span></div></a>
+        <a class="brand">${I.iris}<div class="brand__text"><span class="brand__name">GPMC</span><span class="brand__sub">Sync</span></div></a>
         <div class="topbar__status" id="globalStatus"></div>
         <div class="topbar__spacer"></div>
         <div class="topbar__actions">
-          <button class="btn btn--icon btn--ghost" id="phoneBtn" title="Device sync (phones)">${I.phoneqr}</button>
-          <button class="btn btn--icon btn--ghost" id="settingsBtn" title="Settings">${I.gear}</button>
+          <button class="btn btn--icon btn--ghost" id="phoneBtn" title="Phones (Device Sync)" aria-label="Phones">${I.phoneqr}</button>
+          <button class="btn btn--icon btn--ghost" id="settingsBtn" title="Settings" aria-label="Settings">${I.gear}</button>
           <button class="btn btn--primary" id="addBtn">${I.plus}<span>Connect</span></button>
         </div>
       </div></header>
@@ -275,7 +276,7 @@ function renderMain(initial) {
 function emptyState() {
   return `<section class="hero">
     <h1 class="hero__title">Your photos, backed up in full quality.</h1>
-    <p class="hero__sub">Connect a Google account and GPMC keeps it mirrored to Google Photos — originals, not compressed copies. It keeps working in the background on this computer.</p>
+    <p class="hero__sub">Connect a Google account and GPMC uploads your phone's photos to it at original quality. It keeps working in the background on this computer.</p>
     <div class="hero__cta"><button class="btn btn--primary" id="heroConnect">${I.plus}<span>Connect Google Photos</span></button></div>
     <div class="flow">
       <div class="flow__node">${I.phone}<b>Your phone</b><span>Camera roll syncs here</span></div>
@@ -341,7 +342,8 @@ function updateLane(refs, acc) {
   refs.avatar.textContent = (acc.email[0] || "?").toUpperCase();
   refs.email.textContent = acc.label && acc.label !== acc.email ? acc.label : acc.email;
   refs.email.title = acc.email;
-  refs.meta.innerHTML = `<span>${esc(acc.email)}</span>`;
+  const labelled = acc.label && acc.label !== acc.email;
+  refs.meta.innerHTML = labelled ? esc(acc.email) : `<code title="${esc(acc.path)}">${esc(acc.path)}</code>`;
 
   // filmstrip (rebuild only when the preview set changes, to avoid thumbnail flicker)
   const preview = acc.preview || [];
@@ -351,16 +353,16 @@ function updateLane(refs, acc) {
     if (!preview.length) {
       refs.film.innerHTML = rt.status === "uploading"
         ? `<span class="film__empty">Working through the queue…</span>`
-        : `<span class="film__empty">${I.check} Nothing waiting — all backed up</span>`;
+        : `<span class="film__empty">${I.check} Everything is in Google Photos</span>`;
     } else {
-      const max = 7;
+      const max = 12;
       let html = preview.slice(0, max).map((p) => p.is_video
         ? `<div class="thumb thumb--video" title="${esc(p.name)}">${I.play}<span class="thumb__ext">${esc(p.ext)}</span></div>`
         : `<div class="thumb" title="${esc(p.name)}" style="background-image:url('/api/media/thumb?account=${acc.id}&path=${encodeURIComponent(p.path)}')"></div>`
       ).join("");
-      const extra = (rt.queue_count || preview.length) - Math.min(preview.length, max);
-      if (extra > 0) html += `<div class="thumb thumb--more">+${extra}</div>`;
       refs.film.innerHTML = html;
+      refs._total = Math.max(rt.queue_count || 0, preview.length);
+      fitFilm(refs);
     }
   }
 
@@ -372,22 +374,43 @@ function updateLane(refs, acc) {
     refs.count.innerHTML = `${done}<small> / ${total} files</small>`;
     refs.progress.classList.remove("hidden");
     refs.bar.style.width = total ? `${Math.min(100, (done / total) * 100)}%` : "6%";
-    const cur = rt.current_file ? `${esc(rt.phase || "uploading")} · ${esc(rt.current_file)}` : "starting…";
+    const phase = (rt.phase || "uploading").replace(/^./, (c) => c.toUpperCase());
+    const cur = rt.current_file ? `${esc(phase)} ${esc(rt.current_file)}` : "Starting…";
     refs.sub.innerHTML = `<span title="${esc(rt.current_file || "")}">${cur}</span>`;
   } else {
     refs.progress.classList.add("hidden");
     const q = rt.queue_count || 0;
     if (q > 0) {
-      refs.count.innerHTML = `${q}<small> in queue</small>`;
+      refs.count.innerHTML = `${q}<small> waiting</small>`;
     } else {
-      refs.count.innerHTML = `<small>No files waiting</small>`;
+      refs.count.innerHTML = `0<small> waiting</small>`;
     }
     if (rt.status === "error" && rt.last_error) refs.sub.innerHTML = `<span style="color:var(--err)">${esc(rt.last_error)}</span>`;
-    else if (rt.status === "disabled") refs.sub.textContent = "Paused — won't upload until resumed";
+    else if (rt.status === "disabled") refs.sub.textContent = "Paused. Resume it from the menu.";
     else if (acc.enabled && rt.next_run) { refs.sub.dataset.next = rt.next_run; refs.sub.dataset.q = q; tickLane(refs.sub); }
     else refs.sub.textContent = rt.last_success ? `Last backup ${rt.last_success}` : "Ready";
   }
 }
+
+/* Show only whole frames: as many photos as fit, then a "+N" frame for the rest. */
+function fitFilm(refs) {
+  const f = refs.film;
+  const thumbs = [...f.querySelectorAll(".thumb:not(.thumb--more)")];
+  if (!thumbs.length) return;
+  f.querySelector(".thumb--more")?.remove();
+  thumbs.forEach((t) => { t.hidden = false; });
+  const w = f.style.width; f.style.width = "100%";
+  const avail = f.clientWidth - 8;               // inside the strip's padding
+  f.style.width = w;
+  const frame = (thumbs[0].getBoundingClientRect().width || 60) + 3;
+  const fit = Math.max(1, Math.floor((avail + 3) / frame));
+  const total = refs._total || thumbs.length;
+  const shown = total > fit ? fit - 1 : Math.min(fit, thumbs.length);
+  thumbs.forEach((t, i) => { t.hidden = i >= shown; });
+  const rest = total - Math.min(shown, thumbs.length);
+  if (rest > 0) f.insertAdjacentHTML("beforeend", `<div class="thumb thumb--more" title="${rest} more waiting">+${rest}</div>`);
+}
+window.addEventListener("resize", () => { for (const refs of state.lanes.values()) fitFilm(refs); });
 
 function tickLane(subEl) {
   const next = Number(subEl.dataset.next || 0);
@@ -395,7 +418,7 @@ function tickLane(subEl) {
   if (!next) return;
   const remain = next - Date.now() / 1000;
   if (q > 0) subEl.innerHTML = remain > 0 ? `Next backup in <b>${fmtClock(remain)}</b>` : `Starting…`;
-  else subEl.innerHTML = `Watching for new photos · next check <b>${fmtClock(Math.max(0, remain))}</b>`;
+  else subEl.innerHTML = `Next check in <b>${fmtClock(Math.max(0, remain))}</b>`;
 }
 
 /* ---------------- lane actions ---------------- */
@@ -476,7 +499,7 @@ async function openConnectWizard(existing) {
         <div class="step__num">1</div>
         <div class="step__body">
           <h4>Open Google sign-in</h4>
-          <p>Sign in, then tap <b>I agree</b>. The page may freeze on a spinner — that's expected.</p>
+          <p>Sign in, then tap <b>I agree</b>. The page may stop on a spinner; that's expected.</p>
           <div class="qr-row">
             <a class="btn ${win.available ? "btn--ghost" : "btn--primary"}" href="${setupUrl}" target="_blank" rel="noopener">${I.external} Open sign-in</a>
             <div class="qr-box"><img alt="Scan to open sign-in on your phone" src="/api/qr?data=${encodeURIComponent(setupUrl)}" /></div>
@@ -518,7 +541,7 @@ async function openConnectWizard(existing) {
         <div class="signin__manual">${manual}</div>
       </details>`;
   const inner = node(`<div>
-    ${modalHead(relink ? `Reconnect ${existing.email}` : "Connect Google Photos", "Sign in once — we turn it into a secure upload key for this account.")}
+    ${modalHead(relink ? `Reconnect ${existing.email}` : "Connect Google Photos", "Sign in once, and GPMC turns that into an upload key for this account.")}
     <div class="modal__body">${win.available ? easy : manual}</div>
     <div class="modal__foot">
       <button class="btn btn--ghost" id="connectCancel">Cancel</button>
@@ -635,7 +658,7 @@ async function renderDeviceSync(body) {
   const pendRows = st.pending.map((p) => `
     <div class="ds-row">
       <span class="ds-dot ds-dot--pend"></span>
-      <div class="ds-row__main"><b>${esc(p.name || "New phone")}</b><span>waiting to link · ${esc(p.id.slice(0, 7))}…</span></div>
+      <div class="ds-row__main"><b>${esc(p.name || "New phone")}</b><span>Waiting to link, ID ${esc(p.id.slice(0, 7))}</span></div>
       <select class="select ds-sel" data-dev="${esc(p.id)}" ${hasAccts ? "" : "disabled"}>${accOpts()}</select>
       <button class="btn btn--sm btn--primary ds-link" data-dev="${esc(p.id)}" data-name="${esc(p.name || "")}" ${hasAccts ? "" : "disabled"}>Link</button>
     </div>`).join("");
@@ -643,7 +666,7 @@ async function renderDeviceSync(body) {
   const devRows = st.devices.map((d) => `
     <div class="ds-row">
       <span class="ds-dot ${d.connected ? "ds-dot--on" : "ds-dot--off"}"></span>
-      <div class="ds-row__main"><b>${esc(d.name || d.id.slice(0, 7))}</b><span>${d.connected ? "online" : "offline"} · ${esc(d.id.slice(0, 7))}…</span></div>
+      <div class="ds-row__main"><b>${esc(d.name || d.id.slice(0, 7))}</b><span>${d.connected ? "Online" : "Offline"}, ID ${esc(d.id.slice(0, 7))}</span></div>
       <select class="select ds-sel ds-change" data-dev="${esc(d.id)}" ${hasAccts ? "" : "disabled"}>${accOpts(d.account_id)}</select>
       <button class="btn btn--icon btn--ghost ds-remove" data-dev="${esc(d.id)}" title="Remove phone">${I.trash}</button>
     </div>`).join("");
@@ -653,12 +676,12 @@ async function renderDeviceSync(body) {
       <div class="qr-box"><img alt="Server device ID" src="/api/qr?data=${encodeURIComponent(st.my_id)}" /></div>
       <div class="ds-server__info">
         <h4>Add this computer on your phone</h4>
-        <p class="muted">Install Syncthing (Android: “Syncthing” / “Syncthing-Fork”; iOS: “Möbius Sync”), add a remote device and scan this QR — or paste the ID. It then appears under Phones to link.</p>
+        <p class="muted">Install a Syncthing app (Android: Syncthing-Fork; iPhone: Synctrain), add a device, and scan this code or paste the ID. The phone then appears under Phones.</p>
         <div class="ds-id"><code>${esc(st.my_id)}</code><button class="btn btn--sm ds-copy" data-copy="${esc(st.my_id)}">Copy ID</button>${st.gui_url ? `<a class="btn btn--sm btn--ghost" href="${esc(st.gui_url)}" target="_blank" rel="noopener">${I.external} Syncthing GUI</a>` : ""}</div>
       </div>
     </div>
     ${st.other_syncthing ? `<div class="ds-note">${I.info}<div>Your own Syncthing is also running on this computer. GPMC runs a separate copy beside it, on its own ports, and never touches your Syncthing's folders or devices. Pair phones with the ID above, which is GPMC's copy.</div></div>` : ""}
-    ${!hasAccts ? `<div class="ds-note">${I.info}<div>Connect a Google account first — then you can choose which account a phone backs up to.</div></div>` : ""}
+    ${!hasAccts ? `<div class="ds-note">${I.info}<div>Connect a Google account first. Then you can choose which account each phone backs up to.</div></div>` : ""}
     <h4 class="ds-h">Phones</h4>
     <div class="ds-list">
       ${pendRows}${devRows}
@@ -756,7 +779,7 @@ function settingsForm(s) {
     </div>
     <div class="grid-2">
       <div class="field"><label>Album</label><select class="select" id="f_album_mode">
-        ${opt("auto", s.album_mode, "Auto — one album per subfolder")}
+        ${opt("auto", s.album_mode, "An album for each subfolder")}
         ${opt("custom", s.album_mode, "A specific album")}
         ${opt("none", s.album_mode, "No album")}
       </select></div>
@@ -902,7 +925,7 @@ async function openSettings() {
         <div class="field"><label>Appearance</label><select class="select" id="s_theme">${opt("dark", "Dark")}${opt("light", "Light")}${opt("system", "Match system")}</select></div>
       </div>
       <div class="field"><label>Notification webhook (optional)</label><input class="input" id="s_webhook" value="${esc(cfg.webhook_url || "")}" placeholder="Discord / Slack / ntfy URL" /><div class="hint">Posts a line when a backup finishes or fails.</div></div>
-      <div class="field"><label>UI password</label><input class="input" type="password" id="s_pw" placeholder="${cfg.has_password ? "•••••••• (set — leave blank to keep)" : "Set a password to lock the UI"}" /><div class="hint">${cfg.has_password ? "Type a new one to change it, or a single space then save to remove." : "Optional — locks this dashboard."}</div></div>
+      <div class="field"><label>UI password</label><input class="input" type="password" id="s_pw" placeholder="${cfg.has_password ? "Set. Leave blank to keep it" : "Set a password to lock the UI"}" /><div class="hint">${cfg.has_password ? "Type a new one to change it, or a single space then save to remove." : "Optional. Locks this dashboard."}</div></div>
       <div class="toggle"><div class="toggle__text"><b>Allow revealing sign-in keys</b><span>Lets you copy an account's raw auth_data from the UI</span></div>
         <label class="switch"><input type="checkbox" id="s_reveal" ${cfg.allow_reveal_auth ? "checked" : ""}/><span class="switch__track"></span></label></div>
       <div class="toggle"><div class="toggle__text"><b>Device sync (phones)</b><span>Pair phones with Syncthing and map each to an account</span></div>

@@ -49,6 +49,8 @@ def create_app() -> FastAPI:
             resp.headers["Vary"] = "Origin"
             resp.headers["Access-Control-Allow-Methods"] = "GET"
             resp.headers["Access-Control-Allow-Private-Network"] = "true"
+        if not request.url.path.startswith("/api/"):
+            resp.headers["Cache-Control"] = "no-cache"   # the UI updates with the app
         frame = " ".join(config.SITE_ORIGINS) if config.COMPANION else ""
         resp.headers["Content-Security-Policy"] = f"frame-ancestors 'self' {frame}".strip()
         return resp
