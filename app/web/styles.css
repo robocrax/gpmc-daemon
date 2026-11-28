@@ -488,3 +488,13 @@ h1, h2, h3, h4 {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .dot--live { animation: none; }
 }
+
+/* companion sign-in window */
+.signin { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 10px 0 20px; }
+.signin .btn--lg { padding: 14px 26px; font-size: 16px; gap: 10px; min-width: 260px; justify-content: center; }
+.signin__how { margin: 0; max-width: 44ch; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.signin .field { width: 100%; max-width: 360px; }
+.signin__other { border-top: 1px solid var(--line-soft); padding-top: 14px; }
+.signin__other > summary { cursor: pointer; font-size: 13px; }
+.signin__manual { margin-top: 18px; }
+.btn[hidden] { display: none; }

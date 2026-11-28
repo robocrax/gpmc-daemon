@@ -7,10 +7,10 @@ import re
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
-from .. import config, db, paths, runtime, scheduler, security, google_auth, syncthing
+from .. import config, db, paths, runtime, scheduler, security, google_auth, signin, syncthing
 from ..google_auth import AuthError
 from ..gpmc_runner import is_busy, scan_media
-from ..models import AccountUpdate, ConnectRaw, ConnectToken
+from ..models import AccountUpdate, ConnectRaw, ConnectToken, ConnectWindow
 from ..syncthing import SyncthingError
 from .media import media_item
 
@@ -68,6 +68,46 @@ def connect_token(payload: ConnectToken, auth=Depends(security.require)):
     except AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return _persist(res, payload.label.strip())
+
+
+@router.get("/connect/window")
+def window_available(auth=Depends(security.require)):
+    return {"available": signin.available(), "running": signin.running()}
+
+
+@router.post("/connect/window")
+def window_start(payload: ConnectWindow, auth=Depends(security.require)):
+    """Open the companion's Google sign-in window; poll GET /connect/window/{id}."""
+    if not signin.available():
+        raise HTTPException(status_code=404, detail="The sign-in window is only available in the GPMC companion app.")
+    if signin.running():
+        raise HTTPException(status_code=409, detail="A sign-in window is already open. Finish or close it first.")
+    label = payload.label.strip()
+
+    def connect(token: str) -> dict:
+        try:
+            res = google_auth.connect_with_oauth_token(token, config.HTTP_PROXY)
+        except AuthError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return _persist(res, label)
+
+    try:
+        return {"id": signin.start(connect)}
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Couldn't open the sign-in window: {exc}")
+
+
+@router.get("/connect/window/{job_id}")
+def window_state(job_id: str, auth=Depends(security.require)):
+    job = signin.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Unknown sign-in")
+    return job
+
+
+@router.delete("/connect/window/{job_id}")
+def window_cancel(job_id: str, auth=Depends(security.require)):
+    return {"cancelled": signin.cancel(job_id)}
 
 
 @router.post("/connect/raw")

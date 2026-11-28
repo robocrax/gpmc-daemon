@@ -31,6 +31,11 @@ class ConnectToken(BaseModel):
     label: str = ""
 
 
+class ConnectWindow(BaseModel):
+    """Open the companion's sign-in window."""
+    label: str = ""
+
+
 class ConnectRaw(BaseModel):
     """Advanced path: paste an already-captured auth_data string."""
     auth_data: str

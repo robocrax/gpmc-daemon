@@ -189,7 +189,7 @@ function renderMain(initial) {
 function emptyState() {
   return `<section class="hero">
     <h1 class="hero__title">Your photos, backed up in full quality.</h1>
-    <p class="hero__sub">Connect a Google account and GPMC keeps it mirrored to Google Photos — originals, not compressed copies. It runs around the clock on this server.</p>
+    <p class="hero__sub">Connect a Google account and GPMC keeps it mirrored to Google Photos — originals, not compressed copies. It keeps working in the background on this computer.</p>
     <div class="hero__cta"><button class="btn btn--primary" id="heroConnect">${I.plus}<span>Connect Google Photos</span></button></div>
     <div class="flow">
       <div class="flow__node">${I.phone}<b>Your phone</b><span>Camera roll syncs here</span></div>
@@ -378,19 +378,21 @@ function modalHead(title, sub) {
 window.closeModal = closeModal;
 
 /* ---------------- connect wizard ---------------- */
-function openConnectWizard(existing) {
+async function openConnectWizard(existing) {
+  // The companion app can open Google's sign-in in its own window and pick the token up itself.
+  let win = { available: false };
+  try { win = await api("/api/connect/window"); } catch (_) { /* older server: paste only */ }
   const relink = existing && existing.id;
   const setupUrl = (state.network && state.network.embedded_setup_url) || "https://accounts.google.com/EmbeddedSetup";
-  const inner = node(`<div>
-    ${modalHead(relink ? `Reconnect ${existing.email}` : "Connect Google Photos", "Sign in once — we turn it into a secure upload key for this account.")}
-    <div class="modal__body">
+  const labelField = `<div class="field" style="margin-bottom:0"><input class="input" id="connLabel" placeholder="Label (optional, e.g. &quot;Family phone&quot;)" value="${esc(relink ? existing.label || "" : "")}" /></div>`;
+  const manual = `
       <div class="step">
         <div class="step__num">1</div>
         <div class="step__body">
           <h4>Open Google sign-in</h4>
           <p>Sign in, then tap <b>I agree</b>. The page may freeze on a spinner — that's expected.</p>
           <div class="qr-row">
-            <a class="btn btn--primary" href="${setupUrl}" target="_blank" rel="noopener">${I.external} Open sign-in</a>
+            <a class="btn ${win.available ? "btn--ghost" : "btn--primary"}" href="${setupUrl}" target="_blank" rel="noopener">${I.external} Open sign-in</a>
             <div class="qr-box"><img alt="Scan to open sign-in on your phone" src="/api/qr?data=${encodeURIComponent(setupUrl)}" /></div>
             <div class="qr-cap">…or scan to open it<br/>on your phone</div>
           </div>
@@ -411,41 +413,96 @@ function openConnectWizard(existing) {
         <div class="step__num">3</div>
         <div class="step__body">
           <h4>Paste it here</h4>
-          <div class="field"><input class="input input--mono" id="oauthTok" placeholder="oauth2_4/..." autocomplete="off" spellcheck="false" /></div>
-          <div class="field" style="margin-bottom:0"><input class="input" id="connLabel" placeholder="Label (optional, e.g. &quot;Family phone&quot;)" value="${esc(relink ? existing.label || "" : "")}" /></div>
+          <div class="field"${win.available ? ' style="margin-bottom:0"' : ""}><input class="input input--mono" id="oauthTok" placeholder="oauth2_4/..." autocomplete="off" spellcheck="false" /></div>
+          ${win.available ? "" : labelField}
         </div>
       </div>
       <details style="margin-top:4px">
         <summary class="muted" style="cursor:pointer;font-size:13px">Already have an auth_data string? Paste it instead</summary>
         <div class="field" style="margin-top:12px;margin-bottom:0"><textarea class="textarea" id="rawAuth" placeholder="androidId=...&Email=...&Token=..."></textarea></div>
-      </details>
-    </div>
+      </details>`;
+  const easy = `
+      <div class="signin">
+        <button class="btn btn--primary btn--lg" id="winGo">${I.external}<span>Sign in with Google</span></button>
+        <p class="signin__how" id="winHow">A window opens with Google's own sign-in page. Sign in and tap <b>I agree</b>; GPMC takes it from there. Your password goes only to Google.</p>
+        ${labelField}
+      </div>
+      <details class="signin__other" id="manualBox">
+        <summary class="muted">Sign in another way (copy a token from your browser)</summary>
+        <div class="signin__manual">${manual}</div>
+      </details>`;
+  const inner = node(`<div>
+    ${modalHead(relink ? `Reconnect ${existing.email}` : "Connect Google Photos", "Sign in once — we turn it into a secure upload key for this account.")}
+    <div class="modal__body">${win.available ? easy : manual}</div>
     <div class="modal__foot">
-      <button class="btn btn--ghost" onclick="closeModal()">Cancel</button>
-      <button class="btn btn--primary" id="connectGo">${relink ? "Reconnect account" : "Connect account"}</button>
+      <button class="btn btn--ghost" id="connectCancel">Cancel</button>
+      <button class="btn btn--primary" id="connectGo"${win.available ? " hidden" : ""}>${relink ? "Reconnect account" : "Connect account"}</button>
     </div>
   </div>`);
+  const label = () => $("#connLabel", inner).value.trim();
+  const finish = (r) => { closeModal(); showConnected(r); refresh(); };
+
+  // --- the sign-in window ---
+  let job = null, alive = true;
+  const winBtn = $("#winGo", inner), how = $("#winHow", inner);
+  const howIdle = how ? how.innerHTML : "";
+  const resetWin = () => {
+    job = null;
+    winBtn.disabled = false;
+    winBtn.innerHTML = `${I.external}<span>Sign in with Google</span>`;
+    how.innerHTML = howIdle;
+  };
+  const poll = async () => {
+    if (!alive || !job) return;
+    let st;
+    try { st = await api(`/api/connect/window/${job}`); } catch (e) { toast(e.message, "err"); resetWin(); return; }
+    if (!alive) return;
+    if (st.state === "done") { alive = false; finish(st.result); return; }
+    if (st.state === "error") { toast(st.error, "err"); resetWin(); return; }
+    if (st.state === "cancelled") { resetWin(); return; }
+    if (st.state === "connecting") {
+      winBtn.innerHTML = `<span class="spinner"></span><span>Setting up your upload key…</span>`;
+      how.textContent = "Signed in. Checking the account with Google Photos…";
+    }
+    setTimeout(poll, 1000);
+  };
+  if (winBtn) winBtn.addEventListener("click", async () => {
+    winBtn.disabled = true;
+    winBtn.innerHTML = `<span class="spinner"></span><span>Waiting for you to sign in…</span>`;
+    try {
+      job = (await api("/api/connect/window", { method: "POST", body: { label: label() } })).id;
+      how.innerHTML = "Finish signing in in the <b>Sign in to Google</b> window. Can't see it? Check the taskbar.";
+      setTimeout(poll, 1000);
+    } catch (e) { toast(e.message, "err"); resetWin(); }
+  });
+  const manualBox = $("#manualBox", inner);
+  if (manualBox) manualBox.addEventListener("toggle", () => { $("#connectGo", inner).hidden = !manualBox.open; });
+  const stop = () => {
+    if (job) api(`/api/connect/window/${job}`, { method: "DELETE" }).catch(() => {});
+    alive = false;
+  };
+  $("#connectCancel", inner).addEventListener("click", () => { stop(); closeModal(); });
+
+  // --- pasting a token ---
   const btn = $("#connectGo", inner);
   btn.addEventListener("click", async () => {
     const tok = $("#oauthTok", inner).value.trim();
     const raw = $("#rawAuth", inner).value.trim();
-    const label = $("#connLabel", inner).value.trim();
     if (!tok && !raw) { toast("Paste the oauth_token (or an auth_data string).", "err"); return; }
     btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Connecting…`;
     try {
       const r = raw
-        ? await api("/api/connect/raw", { method: "POST", body: { auth_data: raw, label } })
-        : await api("/api/connect/token", { method: "POST", body: { oauth_token: tok, label } });
-      closeModal();
-      showConnected(r);
-      refresh();
+        ? await api("/api/connect/raw", { method: "POST", body: { auth_data: raw, label: label() } })
+        : await api("/api/connect/token", { method: "POST", body: { oauth_token: tok, label: label() } });
+      stop();
+      finish(r);
     } catch (e) {
       toast(e.message, "err");
       btn.disabled = false; btn.textContent = relink ? "Reconnect account" : "Connect account";
     }
   });
   openModal(inner, { wide: true });
-  setTimeout(() => $("#oauthTok", inner)?.focus(), 50);
+  setTimeout(() => (winBtn || $("#oauthTok", inner))?.focus(), 50);
 }
 
 function showConnected(r) {

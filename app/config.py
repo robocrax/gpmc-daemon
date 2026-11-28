@@ -61,6 +61,12 @@ SYNCTHING_CONFIG = os.getenv("GPMC_SYNCTHING_CONFIG", str(CONFIG_DIR.parent / "s
 # Public base URL for the Syncthing GUI shown to the user (LAN by default).
 SYNCTHING_GUI_URL = os.getenv("GPMC_SYNCTHING_GUI_URL", "")
 
+# Set by the companion app: the command (a JSON list) that opens its Google sign-in
+# window. Unset on a plain server, so the UI falls back to pasting a token.
+SIGNIN_CMD = os.getenv("GPMC_SIGNIN_CMD", "")
+# True when the companion app runs GPMC (it sets this).
+COMPANION = _bool("GPMC_COMPANION", False)
+
 # Lets the UI reveal a stored auth_data string (off by default; it's a long-lived token).
 ALLOW_REVEAL_AUTH = _bool("ALLOW_REVEAL_AUTH", False)
 

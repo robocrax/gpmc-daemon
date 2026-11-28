@@ -12,7 +12,7 @@ official Library API forces.
 > only the dashboard: the companion signs you in to Google, runs Syncthing and
 > does the uploads on your computer. **Your photos never pass through RoboCrax:**
 > they go from your phone to your computer and from there straight to Google.
-> The companion is being built; until it ships, run GPMC from source (below).
+> The first companion runs from source today (below); installers come next.
 
 ![Dashboard](docs/dashboard.png)
 
@@ -48,23 +48,49 @@ downscaled. GPMC uses the same API the Android app does, so **you** back up
 
 **Explainer:** https://googlephotos.robocrax.com
 
-The companion app for Windows and Mac is on its way. Until then, run GPMC from
-source on the computer that should do the backups (Python 3.11+):
+**The companion (recommended).** Installers for Windows and Mac are on their way.
+For now, run it from source on the computer that should do the backups
+(Python 3.11+):
 
 ```bash
 git clone https://github.com/robocrax/gpmc-daemon && cd gpmc-daemon
+pip install -r requirements.txt -r companion/requirements.txt
+python -m companion
+```
+
+It puts an icon by the clock (menu bar on a Mac), opens the dashboard in your
+browser, and keeps backing up in the background. It listens on this computer
+only (`127.0.0.1`). Its tray menu has **Start when I sign in**. If
+[Syncthing](https://syncthing.net/downloads/) is installed (or `syncthing` sits in
+the companion's `bin` folder), the companion runs its own private copy for your
+phones. Data lives in `%LOCALAPPDATA%\GPMC` on Windows,
+`~/Library/Application Support/GPMC` on a Mac, or `GPMC_DATA_DIR`.
+
+On Windows the sign-in window uses Microsoft Edge WebView2, which Windows 10 and
+11 already have. The Mac build hasn't been tested yet.
+
+**Just the server.** To run GPMC without the companion (for example on a machine
+you reach over the network):
+
+```bash
 pip install -r requirements.txt
 python run.py           # http://localhost:8080
 ```
 
-Then open **http://localhost:8080**. Data goes in `./data` unless you set
-`GPMC_CONFIG_DIR` / `GPMC_SYNC_DIR`.
+Data goes in `./data` unless you set `GPMC_CONFIG_DIR` / `GPMC_SYNC_DIR`.
 
 ---
 
 ## Connect a Google account
 
-Click **Connect** in the web UI and follow the three steps:
+**With the companion:** click **Connect**, then **Sign in with Google**. A window
+opens on Google's own sign-in page. Sign in and tap **I agree**, and the window
+closes by itself: the companion picks up the sign-in token from that window and
+turns it into the account's upload key. Your password goes only to Google. The
+window keeps nothing afterwards, so the next sign-in can use a different account.
+
+**Without the companion** (plain `python run.py`, or **Sign in another way** in
+the dialog), follow the three steps:
 
 1. **Open Google sign-in** (there's a button, and a QR to open it on your phone).
    Sign in and tap **I agree**. The page may hang on a spinner — that's fine.
@@ -77,8 +103,7 @@ Click **Connect** in the web UI and follow the three steps:
 > The token is single-use and expires in seconds, so paste it promptly. GPMC
 > stores only the resulting credential, never your Google password. Already have
 > an `auth_data` string (e.g. from gotohp or ReVanced)? Use **"Paste a captured
-> credential instead"** in the dialog. The companion will replace steps 2–3 with
-> a sign-in window that picks the token up by itself.
+> credential instead"** in the dialog.
 
 ---
 
@@ -87,10 +112,11 @@ Click **Connect** in the web UI and follow the three steps:
 This is the hands-off part: your phone's new photos land in the account's folder
 on your computer on their own, and GPMC uploads them.
 
-**On your computer** (the companion will bring Syncthing with it; for now install
-[Syncthing](https://syncthing.net/downloads/) yourself):
+**On your computer:** install [Syncthing](https://syncthing.net/downloads/).
+The companion starts its own copy; without the companion, start it yourself.
 
-1. Start Syncthing and open its GUI at `http://127.0.0.1:8384`.
+1. Open GPMC's **Device sync** (phone icon) to pair a phone, or use the Syncthing
+   GUI (`http://127.0.0.1:8384` when you start it yourself).
 
 **On your phone:**
 

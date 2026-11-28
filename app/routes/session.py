@@ -14,6 +14,7 @@ def session(request: Request):
     return {
         "app": config.APP_NAME,
         "version": config.VERSION,
+        "companion": config.COMPANION,
         "has_password": security.has_password(),
         "authenticated": security.is_authenticated(request),
         "setup_done": db.get_setting("setup_done", "false") == "true",
