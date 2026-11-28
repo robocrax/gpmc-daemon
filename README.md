@@ -77,6 +77,14 @@ computer only (`127.0.0.1`). **Right-click the icon** for:
   with it.
 - **Open photos folder**, **Start when I sign in**, and **Quit GPMC**.
 
+**GPMC Sync on the website.** With the companion running, open
+[googlephotos.robocrax.com](https://googlephotos.robocrax.com) and choose
+**Already installed? Open GPMC Sync**: the page shows your own GPMC dashboard in
+place of the explainer, and remembers to do so next time. The dashboard still
+runs on your computer; the site only frames it. Only that site may look for the
+companion or frame it (`GPMC_SITE_ORIGINS`). Your browser may ask once whether
+the site may connect to devices on your computer.
+
 **Already use Syncthing?** The companion leaves yours alone. It runs its own
 copy beside it, with its own settings folder and ports (its sync port moves off
 22000 if yours is using it), and only ever stops its own copy. Pair your phones

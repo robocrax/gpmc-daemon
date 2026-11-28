@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 APP_NAME = "GPMC Daemon"
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 
 
 def _bool(name: str, default: bool = False) -> bool:
@@ -68,6 +68,9 @@ SIGNIN_CMD = os.getenv("GPMC_SIGNIN_CMD", "")
 COMPANION = _bool("GPMC_COMPANION", False)
 # The companion found the user's own Syncthing running and started a separate copy beside it.
 OTHER_SYNCTHING = _bool("GPMC_OTHER_SYNCTHING", False)
+# Websites allowed to find a running companion and show its dashboard in a frame
+# (googlephotos.robocrax.com). Space-separated origins.
+SITE_ORIGINS = os.getenv("GPMC_SITE_ORIGINS", "https://googlephotos.robocrax.com").split()
 
 # Lets the UI reveal a stored auth_data string (off by default; it's a long-lived token).
 ALLOW_REVEAL_AUTH = _bool("ALLOW_REVEAL_AUTH", False)

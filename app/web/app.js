@@ -280,7 +280,7 @@ function emptyState() {
     <div class="flow">
       <div class="flow__node">${I.phone}<b>Your phone</b><span>Camera roll syncs here</span></div>
       <div class="flow__arrow">${I.arrow}</div>
-      <div class="flow__node">${I.server}<b>This server</b><span>Watches a folder 24/7</span></div>
+      <div class="flow__node">${I.server}<b>This computer</b><span>GPMC watches a folder</span></div>
       <div class="flow__arrow">${I.arrow}</div>
       <div class="flow__node">${I.cloud}<b>Google Photos</b><span>Uploaded at full quality</span></div>
     </div>

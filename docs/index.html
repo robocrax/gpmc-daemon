@@ -95,7 +95,7 @@ h3 {
 }
 .btn--solid { background: var(--amber); color: var(--amber-ink); }
 .btn--solid:hover { background: #f0b968; }
-.btn--line { border-color: var(--edge-2); color: var(--light); }
+.btn--line { border-color: var(--edge-2); color: var(--light); background: transparent; }
 .btn--line:hover { border-color: var(--dim); }
 .btn svg { width: 18px; height: 18px; }
 
@@ -120,8 +120,21 @@ h3 {
 @media (min-width: 1021px) { .head h1 span { display: block; white-space: nowrap; } }
 @media (max-width: 1020px) { .head { grid-template-columns: 1fr; align-items: start; } }
 
+.head .kicker { margin: 0 0 8px; font-size: .9rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); }
+.head .small { margin: 14px 0 0; font-size: .95rem; color: var(--dim); }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--amber); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- GPMC Sync (the companion, when it runs on this computer) ---------- */
+.sync { padding-top: clamp(12px, 2vw, 24px); padding-bottom: clamp(28px, 4vw, 48px); }
+.sync__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+.sync__bar b { font-size: 1.2rem; }
+.sync__dot { width: 10px; height: 10px; border-radius: 50%; background: #4cc38a; box-shadow: 0 0 0 4px rgba(76,195,138,.18); }
+.sync__meta { color: var(--dim); flex: 1; min-width: 12em; }
+.sync__frame { display: block; width: 100%; height: min(82vh, 920px); border: 1px solid var(--edge); border-radius: 14px; background: var(--stage); }
+.sync__note { margin: 12px 0 0; font-size: .9rem; color: var(--dim); }
+
 /* ---------- the film ---------- */
-.film { padding-bottom: clamp(36px, 6vw, 80px); }
+.film { padding-top: clamp(12px, 2vw, 28px); padding-bottom: clamp(20px, 3vw, 40px); }
 .screen {
   position: relative;
   background: radial-gradient(120% 90% at 50% 40%, #121a22 0%, var(--stage) 55%, #0a0f14 100%);
@@ -158,6 +171,7 @@ h3 {
   box-shadow: 0 10px 40px -10px rgba(232, 165, 74, .55);
 }
 .again[hidden] { display: none; }
+.sync[hidden], .film[hidden], .head[hidden], .sync-miss[hidden] { display: none !important; }
 
 .ctl { display: flex; align-items: center; gap: 14px; padding: 14px 4px 6px; }
 .pp {
@@ -322,17 +336,17 @@ h3 {
   </header>
 
   <main id="top">
-  <div class="wrap head">
-    <h1><span>Every photo you take, </span><span>in Google Photos </span><span>at original quality.</span></h1>
-    <div>
-      <p>GPMC is a free app for your own computer. Your phone sends it new photos, and it uploads them to your Google Photos account. No GPMC service sits in the middle.</p>
-      <div class="acts">
-        <a class="btn btn--solid" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe">Download for Windows</a>
-        <a class="btn btn--line" href="#setup">How to set it up</a>
-      </div>
+  <section class="wrap sync" id="sync" aria-label="GPMC Sync" hidden>
+    <div class="sync__bar">
+      <span class="sync__dot" aria-hidden="true"></span>
+      <b>GPMC Sync</b>
+      <span class="sync__meta" id="syncMeta">running on this computer</span>
+      <a class="btn btn--line sync__open" id="syncOpen" href="#" target="_blank" rel="noopener">Open in its own window</a>
+      <button class="btn btn--line" id="syncHide" type="button">Show the explainer</button>
     </div>
-  </div>
-
+    <iframe class="sync__frame" id="syncFrame" title="GPMC Sync dashboard"></iframe>
+    <p class="small sync__note">This is GPMC on your own computer, shown here. Your photos and Google sign-in stay on your computer; this website never sees them.</p>
+  </section>
   <section class="wrap film" id="film" aria-label="Explainer film">
     <div class="screen">
       <svg id="stage" class="stage" viewBox="0 0 1600 900" role="img" aria-label="Animated explainer: photos travel from a phone to your own computer, then to Google Photos. The same steps are written out below the player."></svg>
@@ -360,6 +374,20 @@ h3 {
       </ol>
     </details>
   </section>
+
+  <div class="wrap head" id="start">
+    <h1><span>Every photo you take, </span><span>in Google Photos </span><span>at original quality.</span></h1>
+    <div>
+      <p class="kicker">Get started</p>
+      <p>Install the GPMC companion on your computer. Your phone sends it new photos, and it uploads them to your Google Photos account. No GPMC service sits in the middle.</p>
+      <div class="acts">
+        <a class="btn btn--solid" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe">Download for Windows</a>
+        <a class="btn btn--line" href="https://github.com/robocrax/gpmc-daemon#quick-start">Mac or Linux</a>
+      </div>
+      <p class="small">Windows 10 or 11, no admin prompt, Syncthing included. <button class="linkish" id="findSync" type="button">Already installed? Open GPMC Sync</button></p>
+      <p class="small sync-miss" id="syncMiss" hidden>GPMC isn't running on this computer. Start it from the Start menu, then try again.</p>
+    </div>
+  </div>
 </div>
 
   <section class="sec" id="setup">
@@ -1092,6 +1120,78 @@ h3 {
       setTimeout(() => { btn.textContent = "Copy"; }, 1600);
     });
   });
+})();
+</script>
+
+<script>
+/* GPMC Sync: when the companion runs on this computer, show its dashboard instead of the explainer.
+   Browsers may ask before a website talks to your own computer, so we only look when you ask
+   ("Already installed?"), when GPMC opened this page, or after you've connected once before. */
+(() => {
+  "use strict";
+  const KEY = "gpmc.companion.port";
+  const PORTS = [8580, 8581, 8582, 8583, 8585, 8586, 8587, 8588, 8589];
+  const $ = (id) => document.getElementById(id);
+  const film = $("film"), start = $("start"), sync = $("sync"), frame = $("syncFrame");
+
+  async function hello(port) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 1200);
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/api/companion/hello`,
+        { signal: ctl.signal, cache: "no-store", targetAddressSpace: "loopback" });
+      const d = r.ok ? await r.json() : null;
+      return d && d.companion ? d : null;
+    } catch { return null; } finally { clearTimeout(t); }
+  }
+
+  async function find(first) {
+    const order = [...new Set([first, ...PORTS].filter(Boolean).map(Number))];
+    for (const port of order) {
+      const d = await hello(port);
+      if (d) return { port, ...d };
+    }
+    return null;
+  }
+
+  function show(found) {
+    const url = `http://127.0.0.1:${found.port}/`;
+    $("syncMeta").textContent = `running on this computer · version ${found.version}`;
+    $("syncOpen").href = url;
+    if (frame.getAttribute("src") !== url) frame.src = url;
+    sync.hidden = false;
+    film.hidden = true;
+    start.hidden = true;
+    try { localStorage.setItem(KEY, String(found.port)); } catch {}
+  }
+
+  let dismissed = false;   // "Show the explainer" holds for this visit
+  function hide() {
+    dismissed = true;
+    sync.hidden = true;
+    film.hidden = false;
+    start.hidden = false;
+  }
+
+  async function look(userAsked) {
+    const btn = $("findSync");
+    const params = new URLSearchParams(location.search);
+    let saved = null;
+    try { saved = localStorage.getItem(KEY); } catch {}
+    const hint = params.get("companion") || saved;
+    if (!userAsked && (!hint || dismissed)) return;   // never probe for first-time visitors
+    if (userAsked) { btn.disabled = true; btn.textContent = "Looking for GPMC…"; }
+    const found = await find(hint);
+    if (userAsked) { btn.disabled = false; btn.textContent = "Already installed? Open GPMC Sync"; }
+    if (found) { dismissed = false; $("syncMiss").hidden = true; show(found); }
+    else if (userAsked) { $("syncMiss").hidden = false; }
+  }
+
+  $("findSync").addEventListener("click", () => look(true));
+  $("syncHide").addEventListener("click", hide);
+  look(false);
+  // Started GPMC after opening this page? Check again when the tab comes back into view.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && sync.hidden) look(false); });
 })();
 </script>
 </body>

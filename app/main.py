@@ -32,6 +32,34 @@ def create_app() -> FastAPI:
         security.set_password(config.INITIAL_UI_PASSWORD)
 
     app = FastAPI(title=config.APP_NAME, version=config.VERSION, docs_url=None, redoc_url=None)
+
+    @app.middleware("http")
+    async def site_access(request, call_next):
+        """Let googlephotos.robocrax.com find this companion and frame its dashboard; nobody else."""
+        origin = request.headers.get("origin", "")
+        allowed = config.COMPANION and origin in config.SITE_ORIGINS
+        hello = request.url.path == "/api/companion/hello"
+        if request.method == "OPTIONS" and hello:
+            from fastapi.responses import Response
+            resp = Response(status_code=204)
+        else:
+            resp = await call_next(request)
+        if hello and allowed:
+            resp.headers["Access-Control-Allow-Origin"] = origin
+            resp.headers["Vary"] = "Origin"
+            resp.headers["Access-Control-Allow-Methods"] = "GET"
+            resp.headers["Access-Control-Allow-Private-Network"] = "true"
+        frame = " ".join(config.SITE_ORIGINS) if config.COMPANION else ""
+        resp.headers["Content-Security-Policy"] = f"frame-ancestors 'self' {frame}".strip()
+        return resp
+
+    @app.get("/api/companion/hello")
+    def companion_hello():
+        """For the website: is a companion running here? Says nothing about accounts or photos."""
+        if not config.COMPANION:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=404)
+        return {"app": "GPMC", "companion": True, "version": config.VERSION}
     app.include_router(session.router)
     app.include_router(accounts.router)
     app.include_router(media.router)
