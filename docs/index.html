@@ -417,7 +417,7 @@ html.is-app .sync__frame { flex: 1; min-height: 0; height: auto; }
       <button class="sync__link" id="syncHide" type="button">Show the explainer</button>
     </div>
     <p class="sync__update" id="syncUpdate" hidden>
-      <span>A new version of GPMC is ready. Install it once, and from then on GPMC updates itself.</span>
+      <span id="syncUpdateText">A new version of GPMC is ready. Open the download once: it updates in the background and GPMC reopens by itself. After that, updates are automatic.</span>
       <a id="syncUpdateLink" href="https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-Setup.exe">Download the update</a>
     </p>
     <iframe class="sync__frame" id="syncFrame" title="GPMC Sync dashboard"></iframe>
@@ -1379,6 +1379,7 @@ html.is-app .sync__frame { flex: 1; min-height: 0; height: auto; }
     const old = (v[0] || 0) * 1e6 + (v[1] || 0) * 1e3 + (v[2] || 0) < 2003000;
     if (old && /Mac/i.test(navigator.platform || navigator.userAgent)) {
       $("syncUpdateLink").href = "https://github.com/robocrax/gpmc-daemon/releases/latest/download/GPMC-mac.dmg";
+      $("syncUpdateText").textContent = "A new version of GPMC is ready. Quit GPMC, then drag the new one into Applications.";
     }
     $("syncUpdate").hidden = !old;
     $("syncOpen").href = url;

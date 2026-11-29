@@ -100,7 +100,7 @@ Data lives in `%LOCALAPPDATA%\GPMC` on Windows,
 `~/Library/Application Support/GPMC` on a Mac, or `GPMC_DATA_DIR`. The sign-in
 window uses Microsoft Edge WebView2, which Windows 10 and 11 already have.
 
-**Updates.** From 2.3.0, GPMC checks GitHub for a new release every 6 hours. A copy
+**Updates.** From 2.3.0, GPMC checks GitHub for a new release every hour. A copy
 installed with `GPMC-Setup.exe` downloads the new installer, checks its checksum,
 closes, upgrades and reopens by itself, between backups. Turn that off in
 **Settings → Updates**. The Mac app and the portable zip show a download link
@@ -238,7 +238,7 @@ are in **Settings**. Everything can be seeded from environment variables:
 | `GPMC_CONFIG_DIR` | `/config`, else `./data/config` | Database, credentials, caches |
 | `GPMC_SYNC_DIR` | `/sync`, else `./data/sync` | Default media root: one subfolder per account (each account's folder can be changed in the UI) |
 | `GPMC_HOME` | `<config>/gpmc_home` | gpmc's dedup cache (keep persistent) |
-| `GPMC_UPDATE_CHECK` | `true` | Look for new releases every 6 hours (also in Settings) |
+| `GPMC_UPDATE_CHECK` | `true` | Look for new releases every hour (also in Settings) |
 | `GPMC_AUTO_UPDATE` | `true` | Install new releases by itself where it can (Windows installer copies) |
 
 ---

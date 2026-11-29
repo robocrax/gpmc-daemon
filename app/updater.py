@@ -29,7 +29,7 @@ from . import config, db
 
 API_URL = config.UPDATE_URL
 RELEASES_URL = f"https://github.com/{config.UPDATE_REPO}/releases/latest"
-CHECK_EVERY = 6 * 3600          # seconds between automatic checks
+CHECK_EVERY = 3600              # seconds between automatic checks (GitHub allows 60 an hour)
 LOOP_EVERY = 300                # how often the background loop wakes up
 
 WINDOWS_ASSET = "GPMC-Setup.exe"

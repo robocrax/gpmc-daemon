@@ -1050,7 +1050,7 @@ function drawUpdates(body, checking = false) {
     ${failed}
     <p class="upd-facts">${facts.join(". ")}.</p>
     <div>
-      <div class="toggle"><div class="toggle__text"><b>Check for updates automatically</b><span>Looks for a new version every 6 hours</span></div>
+      <div class="toggle"><div class="toggle__text"><b>Check for updates automatically</b><span>Looks for a new version every hour</span></div>
         <label class="switch"><input type="checkbox" id="u_check" ${u.auto_check ? "checked" : ""}/><span class="switch__track"></span></label></div>
       <div class="toggle"><div class="toggle__text"><b>Install updates automatically</b><span>${u.self_install ? "Installs a new version when no backup is running, then reopens GPMC" : `Not available for the ${esc(u.kind_label)}`}</span></div>
         <label class="switch"><input type="checkbox" id="u_auto" ${u.auto_install && u.self_install ? "checked" : ""} ${u.self_install ? "" : "disabled"}/><span class="switch__track"></span></label></div>

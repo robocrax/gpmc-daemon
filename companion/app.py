@@ -517,6 +517,12 @@ def main(argv: list[str]) -> int:
     _setup_logging()
     QUIT_FLAG.unlink(missing_ok=True)
     state = _configure()
+    from app import config as _cfg
+    # Started as a newer version than last time: an update just finished.
+    updated = bool(state.get("version")) and state.get("version") != _cfg.VERSION
+    if state.get("version") != _cfg.VERSION:
+        state["version"] = _cfg.VERSION
+        STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
     url = f"http://127.0.0.1:{state['port']}"
     log.info("GPMC companion starting: %s (data %s)", url, ROOT)
     # A portable copy turns on start-at-sign-in the first time; the installer asks instead.
@@ -634,6 +640,8 @@ def main(argv: list[str]) -> int:
             return
         if "--background" not in argv or first_run:
             open_ui()
+        if updated and not QUIET:
+            _safe_notify(icon, f"GPMC updated to {app_config.VERSION}.")
         if first_run and not QUIET:
             _safe_notify(icon, "GPMC is running. Click its icon in the menu bar for options." if IS_MAC
                          else "GPMC is running. Right-click its icon by the clock for options.")
